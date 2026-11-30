@@ -10,6 +10,7 @@ import { getTestFrameworkForFile } from './testDetection/testFileDetection';
 import type { CodeLensOption } from './util';
 import { normalizePath } from './utils/PathUtils';
 import {
+	packageRunner,
 	resolveBinaryPath,
 	resolveConfigPath as resolveConfigPathInTree,
 } from './utils/ResolverUtils';
@@ -27,7 +28,7 @@ export class TestRunnerConfig {
 		return this.resolveNodeCommand(
 			Settings.getJestCommand(),
 			'jest',
-			'npx --no-install jest',
+			'jest',
 			filePath,
 		);
 	}
@@ -36,19 +37,20 @@ export class TestRunnerConfig {
 		return this.resolveNodeCommand(
 			Settings.getVitestCommand(),
 			'vitest',
-			'npx --no-install vitest',
+			'vitest',
 			filePath,
 		);
 	}
 
 	/**
 	 * Custom command if configured, else the package's binary resolved from
-	 * the working directory of `filePath`, else `fallback`.
+	 * the working directory of `filePath`, else `command` through the
+	 * project's package manager (`pnpm exec`, `yarn`, `npx --no-install`).
 	 */
 	private resolveNodeCommand(
 		customCommand: string | undefined,
 		packageName: string,
-		fallback: string,
+		command: string,
 		filePath?: string,
 		binName?: string,
 	): string {
@@ -56,12 +58,11 @@ export class TestRunnerConfig {
 			return this.resolveVariables(customCommand, filePath);
 		}
 
-		const binaryPath = resolveBinaryPath(
-			packageName,
-			this.getCwd(filePath),
-			binName,
-		);
-		return binaryPath ? `node ${quote(binaryPath)}` : fallback;
+		const cwd = this.getCwd(filePath);
+		const binaryPath = resolveBinaryPath(packageName, cwd, binName);
+		return binaryPath
+			? `node ${quote(binaryPath)}`
+			: `${packageRunner(cwd)} ${command}`;
 	}
 
 	public getNodeTestCommand(filePath?: string): string {
@@ -91,7 +92,7 @@ export class TestRunnerConfig {
 		return this.resolveNodeCommand(
 			Settings.getRstestCommand(),
 			'@rstest/core',
-			'npx --no-install rstest',
+			'rstest',
 			filePath,
 			'rstest',
 		);
