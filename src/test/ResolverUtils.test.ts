@@ -95,7 +95,11 @@ describe('resolveBinaryPath and packageRunner (#544)', () => {
 
 	beforeEach(() => {
 		// root/node_modules/vitest (installed at the root of a monorepo), root/packages/app
-		root = fs.mkdtempSync(path.join(os.tmpdir(), 'jest-runner-bin-'));
+		// The real path: on macOS the temp folder is a symlink (/var → /private/var), and Node
+		// resolves packages to their real path
+		root = fs.realpathSync(
+			fs.mkdtempSync(path.join(os.tmpdir(), 'jest-runner-bin-')),
+		);
 		pkgDir = path.join(root, 'packages', 'app');
 		fs.mkdirSync(pkgDir, { recursive: true });
 	});
