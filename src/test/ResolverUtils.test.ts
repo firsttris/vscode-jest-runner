@@ -2,7 +2,11 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { normalizePath } from '../utils/PathUtils';
-import { resolveConfigPath } from '../utils/ResolverUtils';
+import {
+	packageRunner,
+	resolveBinaryPath,
+	resolveConfigPath,
+} from '../utils/ResolverUtils';
 
 describe('resolveConfigPath', () => {
 	let tmpDir: string;
@@ -82,5 +86,68 @@ describe('resolveConfigPath', () => {
 
 		const expected = normalizePath(path.join(workspaceDir, 'jest.config.js'));
 		expect(result!.toLowerCase()).toBe(expected.toLowerCase());
+	});
+});
+
+describe('resolveBinaryPath and packageRunner (#544)', () => {
+	let root: string;
+	let pkgDir: string;
+
+	beforeEach(() => {
+		// root/node_modules/vitest (installed at the root of a monorepo), root/packages/app
+		// The real path: on macOS the temp folder is a symlink (/var → /private/var), and Node
+		// resolves packages to their real path
+		root = fs.realpathSync(
+			fs.mkdtempSync(path.join(os.tmpdir(), 'jest-runner-bin-')),
+		);
+		pkgDir = path.join(root, 'packages', 'app');
+		fs.mkdirSync(pkgDir, { recursive: true });
+	});
+
+	afterEach(() => {
+		fs.rmSync(root, { recursive: true, force: true });
+	});
+
+	const install = (dir: string) => {
+		const vitestDir = path.join(dir, 'node_modules', 'vitest');
+		fs.mkdirSync(vitestDir, { recursive: true });
+		fs.writeFileSync(
+			path.join(vitestDir, 'package.json'),
+			JSON.stringify({ name: 'vitest', bin: { vitest: './vitest.mjs' } }),
+		);
+		fs.writeFileSync(path.join(vitestDir, 'vitest.mjs'), '');
+		return vitestDir;
+	};
+
+	it('finds the binary in node_modules above the working directory', () => {
+		const vitestDir = install(root);
+		expect(resolveBinaryPath('vitest', pkgDir)?.toLowerCase()).toBe(
+			normalizePath(path.join(vitestDir, 'vitest.mjs')).toLowerCase(),
+		);
+	});
+
+	it('finds a package whose exports keep require from resolving its package.json', () => {
+		const vitestDir = install(root);
+		// Node's require.resolve refuses "vitest/package.json" when the exports map leaves it out
+		fs.writeFileSync(
+			path.join(vitestDir, 'package.json'),
+			JSON.stringify({
+				name: 'vitest',
+				bin: { vitest: './vitest.mjs' },
+				exports: { '.': { import: './index.js' } },
+			}),
+		);
+		expect(resolveBinaryPath('vitest', pkgDir)?.toLowerCase()).toBe(
+			normalizePath(path.join(vitestDir, 'vitest.mjs')).toLowerCase(),
+		);
+	});
+
+	it('runs an unresolved binary with the package manager of the lockfile', () => {
+		expect(packageRunner(pkgDir)).toBe('npx --no-install');
+		fs.writeFileSync(path.join(root, 'pnpm-lock.yaml'), '');
+		expect(packageRunner(pkgDir)).toBe('pnpm exec');
+		fs.rmSync(path.join(root, 'pnpm-lock.yaml'));
+		fs.writeFileSync(path.join(root, 'yarn.lock'), '');
+		expect(packageRunner(pkgDir)).toBe('yarn');
 	});
 });
