@@ -101,6 +101,19 @@ describe('frameworkDetection', () => {
 			expect(result).toBe(true);
 		});
 
+		it.each(['jest.config.cts', 'jest.config.mts'])(
+			'should return true when %s exists',
+			(configFile) => {
+				mockedFs.existsSync = jest.fn((filePath: fs.PathLike) => {
+					return filePath === path.join(testDir, configFile);
+				});
+
+				const result = isFrameworkUsedIn(testDir, 'jest');
+
+				expect(result).toBe(true);
+			},
+		);
+
 		it('should return true when Jest is in dependencies', () => {
 			mockedFs.existsSync = jest.fn((filePath: fs.PathLike) => {
 				return filePath === path.join(testDir, 'package.json');
