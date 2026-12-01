@@ -69,6 +69,8 @@ export const testFrameworks: TestFramework[] = [
 			'jest.config.json',
 			'jest.config.cjs',
 			'jest.config.mjs',
+			'jest.config.cts',
+			'jest.config.mts',
 			'package.json',
 			'jest-e2e.json',
 		],

@@ -33,7 +33,7 @@ extended with `*RunOptions` and `*DebugOptions`. See the [Settings Reference](co
 
 ## Jest
 
-**Detected by** a `jest.config.js|ts|json|cjs|mjs` or `jest-e2e.json` next to or above the test file, a `jest`
+**Detected by** a `jest.config.js|ts|json|cjs|mjs|cts|mts` or `jest-e2e.json` next to or above the test file, a `jest`
 key in `package.json`, a `jest` dependency, or an installed `jest` binary. When both a Jest and a Vitest config
 exist in the same directory, the file patterns of both decide (see [Jest and Vitest side by side](#jest-and-vitest-side-by-side)).
 
