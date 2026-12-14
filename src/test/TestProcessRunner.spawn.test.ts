@@ -111,7 +111,14 @@ describe('TestProcessRunner spawn behavior', () => {
 		childProcess.stderr.emit('data', 'warn\r\n');
 		childProcess.emit('close', 0);
 
-		await promise;
+		const result = await promise;
+
+		expect(result).toEqual({
+			output: '{"testResults":[]}\r\n\nwarn\r\n',
+			structuredResultsProcessed: false,
+		});
+		expect(result?.output).not.toContain('\r\r\n');
+		expect(run.appendOutput).not.toHaveBeenCalled();
 	});
 
 	it('should parse command/env and use non-shell spawn in executeTestCommandFast', async () => {

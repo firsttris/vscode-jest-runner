@@ -415,10 +415,16 @@ describe('JestTestController - test discovery', () => {
 		]);
 
 		const newController = new JestTestController(setup.mockContext);
+		const mockResults = (vscode.tests.createTestController as jest.Mock).mock
+			.results;
+		const mockTestController = mockResults[mockResults.length - 1].value;
 
-		await new Promise((resolve) => setTimeout(resolve, 50));
+		await mockTestController.resolveHandler();
 
-		expect(true).toBe(true);
+		expect(logErrorSpy).toHaveBeenCalledWith(
+			expect.stringContaining('Error parsing tests in'),
+			parseError,
+		);
 
 		newController.dispose();
 		logErrorSpy.mockRestore();
