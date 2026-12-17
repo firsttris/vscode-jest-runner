@@ -1,7 +1,7 @@
-# Builds docs/ with MkDocs Material and publishes it to GitHub Pages:
+# Builds docs/ with Zensical and publishes it to GitHub Pages:
 # https://firsttris.github.io/vscode-jest-runner/
-# One-time prerequisite: Settings → Pages → Source "GitHub Actions"
-# (configure-pages with enablement switches it on during the first run itself).
+# In pull requests it only builds, so a broken link or a page missing from the navigation shows
+# before the merge.
 name: Docs
 
 on:
@@ -9,6 +9,7 @@ on:
     branches: [master]
     paths:
       - 'docs/**'
+      - 'overrides/**'
       - 'mkdocs.yml'
       - 'requirements-docs.txt'
       - '.github/workflows/docs.yml'
@@ -16,6 +17,7 @@ on:
     branches: [master]
     paths:
       - 'docs/**'
+      - 'overrides/**'
       - 'mkdocs.yml'
       - 'requirements-docs.txt'
       - '.github/workflows/docs.yml'
@@ -23,11 +25,10 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
+# Publishing never runs twice at once; pull requests have a group each and cancel outdated runs
 concurrency:
-  group: pages-${{ github.ref }}
+  group: ${{ github.event_name == 'pull_request' && format('docs-{0}', github.ref) || 'pages' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -35,20 +36,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0 # git-revision-date needs the history
       - uses: actions/setup-python@v7
         with:
           python-version: '3.15'
           cache: pip
           cache-dependency-path: requirements-docs.txt
       - run: pip install -r requirements-docs.txt
-      - uses: actions/configure-pages@v6
-        if: github.event_name != 'pull_request'
-        with:
-          enablement: true
       # --strict fails on broken links and missing nav pages, also on pull requests
-      - run: mkdocs build --strict
+      - run: zensical build --strict
+      # The home page is the product page; the former overview stays in the navigation
+      - run: grep -q 'class="showcase-hero"' site/index.html
+      - run: test -f site/overview.html
+      # Preview when a link is shared, on every page (overrides/main.html)
+      - run: test -z "$(grep -L 'property="og:image"' site/*.html site/internals/*.html)"
+      - run: grep -q 'application/ld+json' site/index.html
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request'
         with:
@@ -59,6 +60,9 @@ jobs:
     if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

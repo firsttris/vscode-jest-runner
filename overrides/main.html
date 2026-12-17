@@ -1,0 +1,58 @@
+{#- For search engines and the preview when a link is shared (messengers, mail, social networks).
+    Title and description come from each page's front matter (`title:`, `description:`), otherwise
+    from site_name and site_description; the theme sets <title> and <meta name="description"> itself
+    from the same values. The picture is docs/assets/social-preview.png (1280 × 640); a page can name
+    its own with `image:`. -#}
+{% extends "base.html" %}
+
+{% block extrahead %}
+  {%- set seo_title = (page.meta.title if page and page.meta and page.meta.title else page.title) if page else config.site_name -%}
+  {%- set seo_description = page.meta.description if page and page.meta and page.meta.description else config.site_description -%}
+  {%- set seo_image = config.site_url ~ (page.meta.image if page and page.meta and page.meta.image else "assets/social-preview.png") -%}
+  {%- set seo_url = page.canonical_url if page and page.canonical_url else config.site_url -%}
+  {#- Zensical knows neither page.is_homepage nor page.file, only url and canonical_url -#}
+  {%- set is_home = page and page.url == "index.html" -%}
+  {%- if not page or not page.canonical_url %}
+    {#- The 404 page (without canonical_url) does not belong in the index -#}
+    <meta name="robots" content="noindex">
+  {%- endif %}
+  <meta property="og:type" content="{{ 'website' if is_home else 'article' }}">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:site_name" content="{{ config.site_name }}">
+  <meta property="og:title" content="{{ config.site_name }}: {{ seo_title }}">
+  <meta property="og:description" content="{{ seo_description }}">
+  <meta property="og:url" content="{{ seo_url }}">
+  <meta property="og:image" content="{{ seo_image }}">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="Jest Runner for VS Code: Run and Debug above each test, the Test Explorer, and the supported frameworks Jest, Vitest, Playwright, Rstest, Bun, Deno and Node.js">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ config.site_name }}: {{ seo_title }}">
+  <meta name="twitter:description" content="{{ seo_description }}">
+  <meta name="twitter:image" content="{{ seo_image }}">
+  {%- if is_home %}
+  {#- Structured data (https://schema.org/SoftwareApplication): the extension as a free application -#}
+  <script type="application/ld+json">
+    {{ {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "Jest Runner",
+      "alternateName": "vscode-jest-runner",
+      "url": config.site_url,
+      "description": config.site_description,
+      "applicationCategory": "DeveloperApplication",
+      "applicationSubCategory": "Visual Studio Code extension",
+      "operatingSystem": "Windows, macOS, Linux",
+      "softwareRequirements": "Visual Studio Code 1.100 or newer",
+      "inLanguage": "en",
+      "isAccessibleForFree": true,
+      "license": "https://opensource.org/licenses/MIT",
+      "image": seo_image,
+      "downloadUrl": "https://marketplace.visualstudio.com/items?itemName=firsttris.vscode-jest-runner",
+      "installUrl": config.site_url ~ "getting-started.html",
+      "codeRepository": config.repo_url,
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+    } | tojson }}
+  </script>
+  {%- endif %}
+{% endblock %}
