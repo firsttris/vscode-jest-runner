@@ -24,3 +24,12 @@
 .md-typeset table:not([class]) {
   font-size: 0.75rem;
 }
+/* Dark: a black shadow disappears on the dark ground, so a thin light edge and a soft glow */
+[data-md-color-scheme="slate"] .md-typeset img {
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.16),
+    0 0 20px 1px rgb(255 255 255 / 0.08);
+}
+[data-md-color-scheme="slate"] .md-header__button.md-logo img {
+  box-shadow: none;
+}

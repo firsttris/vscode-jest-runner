@@ -1,6 +1,7 @@
 # Documentation site: https://firsttris.github.io/vscode-jest-runner/
-# Source is docs/, built with MkDocs Material (.github/workflows/docs.yml).
-# Locally: pip install -r requirements-docs.txt && mkdocs serve
+# Source is docs/, built with Zensical (.github/workflows/docs.yml), the successor of MkDocs
+# Material; it reads this file as it is (https://zensical.org/docs/setup/basics/).
+# Locally: pip install -r requirements-docs.txt && zensical serve
 site_name: Jest Runner for VS Code
 site_description: >-
   Jest Runner: run and debug Jest, Vitest, Playwright, Rstest, Bun, Deno and
@@ -16,11 +17,12 @@ copyright: >-
 
 docs_dir: docs
 # Pages as usage.html instead of usage/: relative image paths in <img> tags
-# then work here and on GitHub alike
+# then work here and on GitHub alike, and the README links them this way
 use_directory_urls: false
 
 nav:
-  - Overview: README.md
+  - Start: index.md
+  - Overview: overview.md
   - User Guide:
       - Getting Started: getting-started.md
       - Running & Debugging Tests: usage.md
@@ -43,6 +45,8 @@ nav:
 
 theme:
   name: material
+  # Preview picture when a link is shared, structured data on the home page (overrides/main.html)
+  custom_dir: overrides
   language: en
   logo: assets/icon.png
   favicon: assets/icon.png
@@ -81,14 +85,11 @@ theme:
 
 extra_css:
   - assets/stylesheets/extra.css
+  - assets/stylesheets/startseite.css
 
 plugins:
   - search:
       lang: en
-  - git-revision-date-localized:
-      type: date
-      locale: en
-      fallback_to_build_date: true
 
 markdown_extensions:
   - admonition
@@ -110,9 +111,6 @@ markdown_extensions:
           format: !!python/name:pymdownx.superfences.fence_code_format
   - pymdownx.tabbed:
       alternate_style: true
-  - pymdownx.emoji:
-      emoji_index: !!python/name:material.extensions.emoji.twemoji
-      emoji_generator: !!python/name:material.extensions.emoji.to_svg
 
 extra:
   social:

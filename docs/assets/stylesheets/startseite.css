@@ -1,0 +1,198 @@
+/* Home page (index.md): big pictures, little text, one feature per row. Built like the home page of
+   Haben (Speicherstadt/haben) and Funkloch (firsttris/funkloch, docs/assets/stylesheets/startseite.css). */
+
+.showcase-hero {
+  text-align: center;
+  margin: 1rem 0 2.5rem;
+}
+
+.md-typeset .showcase-hero h1 {
+  margin: 0 auto 0.8rem;
+  max-width: 22em;
+  font-size: 2.3rem;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--md-default-fg-color);
+}
+
+.showcase-hero .showcase-claim,
+.showcase-center .showcase-claim {
+  margin: 0 auto 1.4rem;
+  max-width: 36em;
+  font-size: 1.05rem;
+  color: var(--md-default-fg-color--light);
+}
+
+.showcase-kicker {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--md-accent-fg-color);
+}
+
+/* The pictures carry their size, so the page does not jump while loading. Light: they float above the
+   page with an edge and a shadow; dark: edge and glow from extra.css */
+.md-typeset .showcase-shot img {
+  display: block;
+  height: auto;
+  border-radius: 0.6rem;
+}
+
+[data-md-color-scheme="default"] .md-typeset .showcase-shot img {
+  box-shadow:
+    0 0 0 1px var(--md-default-fg-color--lightest),
+    0 0.8rem 2.4rem rgb(0 0 0 / 14%);
+}
+
+.md-typeset .showcase-shot.showcase-shot--hero img {
+  margin: 0 auto 1rem;
+}
+
+[data-md-color-scheme="default"] .md-typeset .showcase-shot--hero img {
+  box-shadow:
+    0 0 0 1px var(--md-default-fg-color--lightest),
+    0 1.2rem 3.2rem rgb(0 0 0 / 22%);
+}
+
+/* The screenshots are whole VS Code windows at 1440 × 900 (16:10): the feature rows show them
+   whole at 16:10 and crop nothing, the hero too */
+.md-typeset .showcase-feature .showcase-shot img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: top left;
+}
+
+.showcase-feature {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);
+  gap: 2.5rem;
+  align-items: center;
+  margin: 4.5rem 0;
+}
+
+.showcase-feature--flip {
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+}
+
+.showcase-feature--flip > :first-child {
+  order: 2;
+}
+
+.md-typeset .showcase-feature h2 {
+  margin-top: 0.2rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.md-typeset .showcase-center h2,
+.md-typeset .showcase-hero h2 {
+  font-weight: 700;
+}
+
+.showcase-center {
+  text-align: center;
+}
+
+.showcase-cards {
+  display: grid;
+  /* min(): with a large font 14rem are wider than the column on a phone */
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0 3rem;
+}
+
+/* Six cards: three columns on the desktop instead of a half-empty second row */
+@media screen and (min-width: 60em) {
+  .showcase-cards--sechs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.md-typeset .showcase-cards > div {
+  padding: 1rem 1.2rem;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 0.6rem;
+}
+
+.md-typeset .showcase-cards p {
+  margin: 0.3rem 0 0;
+}
+
+/* The buttons below a heading: side by side with a gap, below each other on a phone */
+.md-typeset .showcase-hero p:has(> .md-button) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.8rem;
+}
+
+.md-typeset .showcase-hero .md-button {
+  margin: 0;
+}
+
+/* The install command in the closing hero: as wide as the text, left-aligned inside */
+.md-typeset .showcase-hero .highlight {
+  max-width: 40rem;
+  margin: 0 auto 1.4rem;
+  text-align: left;
+}
+
+/* Phone and tablet: one column, the text above its picture */
+@media screen and (max-width: 59.99em) {
+  .showcase-feature,
+  .showcase-feature--flip {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    margin: 3rem 0;
+  }
+
+  .showcase-feature--flip > :first-child {
+    order: 0;
+  }
+
+  .md-typeset .showcase-hero h1 {
+    font-size: 1.7rem;
+  }
+}
+
+@media screen and (max-width: 29.99em) {
+  .md-typeset .showcase-hero .md-button {
+    width: 100%;
+    max-width: 20rem;
+    text-align: center;
+  }
+}
+
+/* The picture of the other color scheme stays hidden (#only-light, #only-dark): display: block above
+   is as specific as the theme's rule and comes after it */
+[data-md-color-scheme="default"] .md-typeset img[src$="#only-dark"],
+[data-md-color-scheme="slate"] .md-typeset img[src$="#only-light"] {
+  display: none;
+}
+
+.md-typeset .showcase-hero .showcase-akzent {
+  color: var(--md-accent-fg-color);
+}
+
+/* The small line below the buttons */
+.md-typeset .showcase-hero .showcase-hinweis {
+  margin: 0.4rem auto 0;
+  font-size: 0.75rem;
+  color: var(--md-default-fg-color--light);
+}
+
+/* Phone: the install command wraps instead of scrolling sideways */
+@media screen and (max-width: 29.99em) {
+  .md-typeset .showcase-hero .highlight code {
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+}
+
+/* No permalink sign on the home page's headings: hidden, it still takes room and wraps onto a line
+   of its own below the big heading on a phone */
+.md-typeset .showcase-hero .headerlink {
+  display: none;
+}

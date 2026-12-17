@@ -27,7 +27,7 @@ npm ci
 | `npm run format:fix` | Biome formatter (tabs, single quotes) |
 | `npm run package` | `vsce package` → a `.vsix` to install locally |
 | `npm run release:patch\|minor\|major` | `npm version`, which pushes the tag and starts the release workflow |
-| `mkdocs serve` | The documentation at http://127.0.0.1:8000 with live reload |
+| `zensical serve` | The documentation at http://127.0.0.1:8000 with live reload |
 
 ## Debug the extension
 
@@ -75,7 +75,7 @@ the process tree on cancel. CI runs it on Ubuntu, Windows and macOS.
 | `ci.yml` | push to `master`, pull requests (not drafts), called by `release.yml`; skipped for documentation-only changes | matrix Ubuntu / Windows / macOS with Node 26: `npm ci`; on Ubuntu lint, typecheck and unit tests with coverage (uploaded to Codecov on `master`); unit tests on the others; e2e tests everywhere; then a build job that packages the `.vsix` and uploads it as an artifact |
 | `release.yml` | a `v*` tag, or by hand | runs `ci.yml`, creates the GitHub release with the `.vsix` and publishes to the Visual Studio Marketplace and Open VSX through the shared workflows in [firsttris/workflows](https://github.com/firsttris/workflows) |
 | `bump.yml` | by hand, choose patch / minor / major | bumps `package.json`, tags, and thereby starts `release.yml` |
-| `docs.yml` | push to `master` touching `docs/`, `mkdocs.yml`, `requirements-docs.txt` or the workflow; pull requests (build only); by hand | `mkdocs build --strict` and deployment to GitHub Pages |
+| `docs.yml` | push to `master` touching `docs/`, `overrides/`, `mkdocs.yml`, `requirements-docs.txt` or the workflow; pull requests (build only); by hand | `zensical build --strict` and deployment to GitHub Pages |
 
 ## Release
 
@@ -90,18 +90,28 @@ notable releases.
 
 ## Documentation
 
-The site is built from `docs/` with [MkDocs Material](https://squidfunk.github.io/mkdocs-material/):
+The site is built from `docs/` with [Zensical](https://zensical.org/), the successor of MkDocs Material, which
+reads `mkdocs.yml` as it is:
 
 ```bash
 pip install -r requirements-docs.txt
-mkdocs serve          # live preview
-mkdocs build --strict # what CI runs; fails on broken links and missing pages
+zensical serve           # live preview
+zensical build --strict  # what CI runs; fails on broken links and missing pages
 ```
 
 `mkdocs.yml` holds the navigation; add a page there when you add a file. Pages use plain Markdown with
 admonitions (`!!! tip`), tabs (`=== "Title"`), Mermaid diagrams and key labels (`++ctrl+shift+p++`). Relative
 links between pages (`[x](usage.md)`) work both on GitHub and on the site, which is why `use_directory_urls`
 is off. Documentation-only changes do not trigger the CI build.
+
+The home page `docs/index.md` is the product page (styles in `docs/assets/stylesheets/startseite.css`); the
+former overview is `docs/overview.md`. `overrides/main.html` adds the preview picture for shared links
+(`docs/assets/social-preview.png`) to every page and structured data (JSON-LD) to the home page.
+
+The screenshots in `docs/screenshots/` are VS Code windows of 1440 × 900 with a small Jest project (a cart
+module and its tests), each in the themes *Default Light Modern* (`codelens.png`) and *Default Dark Modern*
+(`codelens-dark.png`). The home page shows the one that matches the color scheme; the README, which the
+Marketplace and Open VSX show as well, uses the dark ones, because neither renders a `<picture>` element.
 
 ## Adding a framework
 

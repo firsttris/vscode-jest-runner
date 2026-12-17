@@ -6,5 +6,7 @@ coverage
 dist
 .eslintcache
 
-# MkDocs build (mkdocs build)
+# Documentation build (zensical build)
 site/
+# Zensical build cache
+.cache/
