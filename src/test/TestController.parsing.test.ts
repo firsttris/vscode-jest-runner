@@ -230,7 +230,9 @@ describe('JestTestController - result parsing', () => {
 
 		await runPromise;
 
-		expect(true).toBe(true);
+		const mockRun = mockTestController.createTestRun();
+		expect(mockRun.passed).toHaveBeenCalledWith(mockTestItem);
+		expect(mockRun.failed).not.toHaveBeenCalled();
 	});
 
 	it('should handle stderr output', async () => {
