@@ -148,7 +148,7 @@ The **Jest Runner** output channel logs what was detected and which command was 
 | [Vitest](https://vitest.dev/) | ✅ | ✅ | ✅ | `vitest.config.*` or `vite.config.*` with a `test` section, dependency or binary |
 | [Playwright](https://playwright.dev/) | ✅ | ✅ | — | `import ... from '@playwright/test'`, `playwright.config.*` |
 | [Rstest](https://rstest.rs/) | ✅ | ✅ | ✅ | `import ... from '@rstest/core'`, `rstest.config.*` |
-| [Bun test](https://bun.sh/docs/cli/test) | ✅ | ✅ ¹ | ✅ | `import ... from 'bun:test'`, `bun.lock` |
+| [Bun test](https://bun.sh/docs/cli/test) ¹ | ✅ | ✅ | ✅ | `import ... from 'bun:test'`, `bun.lock` |
 | [Deno test](https://docs.deno.com/runtime/fundamentals/testing/) | ✅ | ✅ | ✅ | `Deno.test(...)`, `@std/assert` imports, `deno.json` |
 | [Node.js test runner](https://nodejs.org/api/test.html) | ✅ | ✅ | ✅ | `import ... from 'node:test'` |
 
