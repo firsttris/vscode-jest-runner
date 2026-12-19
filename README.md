@@ -23,8 +23,7 @@
 [Documentation](https://firsttris.github.io/vscode-jest-runner/) •
 [Development](#development)
 
-🖼️ **[Tour in pictures](https://firsttris.github.io/vscode-jest-runner/)** •
-🤖 **[Let an agent set it up](#quick-start)**
+🖼️ **[Tour in pictures](https://firsttris.github.io/vscode-jest-runner/)**: CodeLens, Test Explorer, debugging and coverage, without installing anything
 
 </div>
 
