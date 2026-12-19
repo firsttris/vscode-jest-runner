@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="docs/Banner.png" alt="Jest Runner banner: Run or Debug Jest, Vitest, Node, Bun, Deno and Playwright" width="900">
-
 <h1>Jest Runner for VS Code</h1>
+
+<img src="docs/Banner.png" alt="Jest Runner banner: Run or Debug Jest, Vitest, Node, Bun, Deno and Playwright" width="900">
 
 **Run and debug Jest, Vitest, Playwright, Rstest, Bun, Deno and Node.js tests right from your editor. One click, zero configuration.**
 
@@ -30,10 +30,6 @@
 Jest Runner adds **Run** and **Debug** above every `describe`, `it` and `test`, a native Test Explorer with coverage,
 context menu entries and commands. It finds out per file which framework a test belongs to and starts your
 project's own test runner with your config, in the terminal or the debugger.
-
-<p align="center">
-<img src="docs/screenshots/codelens-dark.png" alt="VS Code with a Jest test file: Run and Debug above the describe block and each test, below the terminal after a click on Run with 6 passed tests" width="900">
-</p>
 
 ## Why Jest Runner?
 
@@ -146,6 +142,9 @@ What is read from each config file: [Supported Test Frameworks](https://firsttri
 ## Screenshots
 
 <table>
+  <tr>
+    <td colspan="2"><a href="https://firsttris.github.io/vscode-jest-runner/usage.html#codelens-actions"><img src="docs/screenshots/codelens-dark.png" alt="VS Code with a Jest test file: Run and Debug above the describe block and each test, below the terminal after a click on Run with 6 passed tests"></a><br><sub><b>CodeLens</b>: Run and Debug above every test, the result in the terminal</sub></td>
+  </tr>
   <tr>
     <td width="50%"><a href="https://firsttris.github.io/vscode-jest-runner/usage.html#test-explorer"><img src="docs/screenshots/explorer-dark.png" alt="VS Code Testing view: the tree of src, cart.test.js and the Cart block with six passed tests, three of them rows of it.each, next to the test file with green checks in the gutter"></a><br><sub><b>Test Explorer</b>: every test in one tree, each row of <code>it.each</code> on its own</sub></td>
     <td width="50%"><a href="https://firsttris.github.io/vscode-jest-runner/internals/debugging.html"><img src="docs/screenshots/debug-dark.png" alt="VS Code paused at a breakpoint in a Jest test: the line expect(total).toBe(34) highlighted, the variable total = 34 in the Variables view and the call stack on the left"></a><br><sub><b>Debug</b>: stopped at the breakpoint, <code>total = 34</code></sub></td>
