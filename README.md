@@ -62,75 +62,63 @@ the box or with one setting.
 <tr>
 <td width="50%" valign="top">
 
-### ▶️ Run & Debug
+### [▶️ Run & Debug](https://firsttris.github.io/vscode-jest-runner/usage.html#codelens-actions)
 
 - **Run** and **Debug** above every `describe`, `it` and `test`
 - **Breakpoints**, variables and call stack, no launch configuration to write
 - **Watch mode**, **update snapshots** and **run the previous test** again
 - Runs in the terminal with your real CLI, so what passes here passes in CI
 
-[More](https://firsttris.github.io/vscode-jest-runner/usage.html#codelens-actions)
-
 </td>
 <td width="50%" valign="top">
 
-### 🧪 Test Explorer
+### [🧪 Test Explorer](https://firsttris.github.io/vscode-jest-runner/usage.html#test-explorer)
 
 - All folders, files, `describe` blocks and tests in the **Testing view**
 - Run, Debug, Coverage and Update Snapshots profiles
 - Failures shown **at the failing line**
 - Updated on save and when a config changes
 
-[More](https://firsttris.github.io/vscode-jest-runner/usage.html#test-explorer)
-
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
 
-### 📊 Coverage
+### [📊 Coverage](https://firsttris.github.io/vscode-jest-runner/usage.html#coverage)
 
 - **Covered and missed lines** right in the editor
 - Test Coverage view with the numbers per file
 - Coverage for the **file under test only** on demand
 - Jest, Vitest, Rstest, Bun, Deno and Node.js
 
-[More](https://firsttris.github.io/vscode-jest-runner/usage.html#coverage)
-
 </td>
 <td width="50%" valign="top">
 
-### 🔍 Smart detection
+### [🔍 Smart detection](https://firsttris.github.io/vscode-jest-runner/internals/test-detection.html)
 
 - **Framework detected per file**: imports, config files, dependencies, binaries
 - **Reads your config**: `testMatch`, `include`, `exclude`, `roots`, `projects` and more
 - Uses the `jest`, `vitest` or `playwright` **installed in your project**
-
-[More](https://firsttris.github.io/vscode-jest-runner/internals/test-detection.html)
 
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
 
-### 📦 Monorepos & parameterized tests
+### [📦 Monorepos & parameterized tests](https://firsttris.github.io/vscode-jest-runner/recipes.html#monorepo-with-jest-and-vitest-packages)
 
 - **Jest and Vitest side by side**, a config per package
 - `it.each`, `test.each`, `describe.each` with **one entry per row**
 - Dynamic names such as `it(MyClass.prototype.method.name, …)`
 
-[More](https://firsttris.github.io/vscode-jest-runner/recipes.html#monorepo-with-jest-and-vitest-packages)
-
 </td>
 <td width="50%" valign="top">
 
-### 🧭 Commands & shortcuts
+### [🧭 Commands & shortcuts](https://firsttris.github.io/vscode-jest-runner/usage.html#context-menus-and-commands)
 
 - **Context menu** in the editor and the file explorer
 - Run or debug a **file or a whole folder**
 - **Command Palette** commands and your own **keyboard shortcuts**
-
-[More](https://firsttris.github.io/vscode-jest-runner/usage.html#context-menus-and-commands)
 
 </td>
 </tr>
