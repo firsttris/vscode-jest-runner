@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/Banner.png" alt="Test-Runner banner: Run or Debug Jest, Vitest, Node, Bun, Deno and Playwright" width="900">
+
 <h1>Jest Runner runs the one test you are looking at.</h1>
 
 <img src="docs/screenshots/codelens-dark.png" alt="VS Code with a Jest test file: Run and Debug above the describe block and each test, below the terminal after a click on Run with 6 passed tests" width="900">
