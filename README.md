@@ -1,14 +1,12 @@
 <div align="center">
 
-<h1>Jest Runner runs the one test you are looking at.</h1>
+<img src="docs/Banner.png" alt="Jest Runner banner: Run or Debug Jest, Vitest, Node, Bun, Deno and Playwright" width="900">
 
-<img src="docs/screenshots/codelens-dark.png" alt="VS Code with a Jest test file: Run and Debug above the describe block and each test, below the terminal after a click on Run with 6 passed tests" width="900">
+<h1>Jest Runner for VS Code</h1>
 
-**Run and debug Jest, Vitest, Playwright, Rstest, Bun, Deno and Node.js tests right from VS Code: one click above each test, zero configuration.**
+**Run and debug Jest, Vitest, Playwright, Rstest, Bun, Deno and Node.js tests right from your editor. One click, zero configuration.**
 
-Jest Runner adds **Run** and **Debug** above every `describe`, `it` and `test`, a native Test Explorer with coverage,
-context menu entries and commands. It finds out per file which framework a test belongs to and starts your
-project's own test runner with your config, in the terminal or the debugger.
+*It runs the one test you are looking at, with your project's own test runner and config.*
 
 [![VS Marketplace](https://vsmarketplacebadges.dev/version-short/firsttris.vscode-jest-runner.svg)](https://marketplace.visualstudio.com/items?itemName=firsttris.vscode-jest-runner)
 [![Installs](https://vsmarketplacebadges.dev/installs-short/firsttris.vscode-jest-runner.svg)](https://marketplace.visualstudio.com/items?itemName=firsttris.vscode-jest-runner)
@@ -20,22 +18,22 @@ project's own test runner with your config, in the terminal or the debugger.
 [Why?](#why-jest-runner) •
 [Features](#features) •
 [Quick start](#quick-start) •
+[Settings](#most-used-settings) •
 [FAQ](#faq) •
 [Documentation](https://firsttris.github.io/vscode-jest-runner/) •
 [Development](#development)
 
 🖼️ **[Tour in pictures](https://firsttris.github.io/vscode-jest-runner/)**: CodeLens, Test Explorer, debugging and coverage, without installing anything
 
-🤖 **Let an agent set it up**: give Claude Code or another coding agent your project and let it install the extension and write the settings, see [Quick start](#quick-start)
-
 </div>
 
-> **Config files are read, not executed.** Jest Runner finds your tests with a static parser for `jest.config.*`,
-> `vitest.config.*` and the others: literals, local variables, `require()` of local files and wrappers such as
-> `defineConfig` work; configs built at runtime (package imports, conditions, `process.env`) fall back to the
-> default patterns. Then set `jestrunner.disableFrameworkConfig` and list your globs in
-> `jestrunner.defaultTestPatterns`, see
-> [A config the parser cannot read](https://firsttris.github.io/vscode-jest-runner/recipes.html#a-config-the-parser-cannot-read).
+Jest Runner adds **Run** and **Debug** above every `describe`, `it` and `test`, a native Test Explorer with coverage,
+context menu entries and commands. It finds out per file which framework a test belongs to and starts your
+project's own test runner with your config, in the terminal or the debugger.
+
+<p align="center">
+<img src="docs/screenshots/codelens-dark.png" alt="VS Code with a Jest test file: Run and Debug above the describe block and each test, below the terminal after a click on Run with 6 passed tests" width="900">
+</p>
 
 ## Why Jest Runner?
 
@@ -60,26 +58,75 @@ the box or with one setting.
 
 ## Features
 
-Briefly per area; the details are on the linked page of the [documentation](https://firsttris.github.io/vscode-jest-runner/).
+<table>
+<tr>
+<td width="50%" valign="top">
 
-| Area | What Jest Runner does |
-|---|---|
-| ▶️ [CodeLens](https://firsttris.github.io/vscode-jest-runner/usage.html#codelens-actions) | **Run** and **Debug** above every `describe`, `it` and `test`; optional **Run --watch**, **Run --coverage** and coverage of the file under test only (`jestrunner.codeLens`) |
-| 🐞 [Debugging](https://firsttris.github.io/vscode-jest-runner/internals/debugging.html) | Starts the VS Code debugger with only that test: breakpoints, variables, call stack, no launch configuration to write; extend it with `*DebugOptions` |
-| 🧪 [Test Explorer](https://firsttris.github.io/vscode-jest-runner/usage.html#test-explorer) | Folders, files, `describe` blocks and tests in the Testing view with Run, Debug, Coverage and Update Snapshots profiles; failures at the failing line; updated on save and on config changes |
-| 📊 [Coverage](https://firsttris.github.io/vscode-jest-runner/usage.html#coverage) | Covered and missed lines in the editor and the Test Coverage view, for Jest, Vitest, Rstest, Bun, Deno and Node.js |
-| 🧭 [Commands and menus](https://firsttris.github.io/vscode-jest-runner/usage.html#context-menus-and-commands) | Run or debug the test at the cursor, a file, or a folder from the explorer; watch mode, update snapshots, run the previous test again; your own [keyboard shortcuts](https://firsttris.github.io/vscode-jest-runner/usage.html#keyboard-shortcuts) |
-| 🔍 [Test detection](https://firsttris.github.io/vscode-jest-runner/internals/test-detection.html) | Per file from imports, config files, dependencies and binaries; reads `testMatch`, `testRegex`, `include`, `exclude`, `roots`, `testDir` and `projects` |
-| 🔁 [Parameterized tests](https://firsttris.github.io/vscode-jest-runner/usage.html#parameterized-tests) | `it.each`, `test.each` and `describe.each` with one entry per row, `%s`, `%i`, `%#`, `$name` and `$obj.prop` filled in; dynamic names such as `it(MyClass.prototype.method.name, …)` |
-| 📦 [Monorepos](https://firsttris.github.io/vscode-jest-runner/recipes.html#monorepo-with-jest-and-vitest-packages) | A config per package, Jest and Vitest side by side, glob-to-config mappings, the nearest config (`jestrunner.useNearestConfig`), a sub folder as project root |
+### [▶️ Run & Debug](https://firsttris.github.io/vscode-jest-runner/usage.html#codelens-actions)
 
-Also: [custom commands](https://firsttris.github.io/vscode-jest-runner/recipes.html#create-react-app-and-other-wrappers)
-such as `npm run test --` for Create React App, with `${workspaceFolder}` and `${env:NAME}`; extra CLI flags per
-framework (`*RunOptions`); [ESM on Jest](https://firsttris.github.io/vscode-jest-runner/recipes.html#esm-projects-on-jest)
-with one setting; [Node version managers](https://firsttris.github.io/vscode-jest-runner/recipes.html#node-version-managers-nvm-fnm-volta);
-[Windows shells](https://firsttris.github.io/vscode-jest-runner/recipes.html#windows-powershell-cmdexe-and-git-bash)
-(PowerShell, cmd.exe, Git Bash); and a **Jest Runner** output channel that logs what was detected and which command
-was started. Every setting is in the [Settings Reference](https://firsttris.github.io/vscode-jest-runner/configuration.html).
+- **Run** and **Debug** above every `describe`, `it` and `test`
+- **Breakpoints**, variables and call stack, no launch configuration to write
+- **Watch mode**, **update snapshots** and **run the previous test** again
+- Runs in the terminal with your real CLI, so what passes here passes in CI
+
+</td>
+<td width="50%" valign="top">
+
+### [🧪 Test Explorer](https://firsttris.github.io/vscode-jest-runner/usage.html#test-explorer)
+
+- All folders, files, `describe` blocks and tests in the **Testing view**
+- Run, Debug, Coverage and Update Snapshots profiles
+- Failures shown **at the failing line**
+- Updated on save and when a config changes
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### [📊 Coverage](https://firsttris.github.io/vscode-jest-runner/usage.html#coverage)
+
+- **Covered and missed lines** right in the editor
+- Test Coverage view with the numbers per file
+- Coverage for the **file under test only** on demand
+- Jest, Vitest, Rstest, Bun, Deno and Node.js
+
+</td>
+<td width="50%" valign="top">
+
+### [🔍 Smart detection](https://firsttris.github.io/vscode-jest-runner/internals/test-detection.html)
+
+- **Framework detected per file**: imports, config files, dependencies, binaries
+- **Reads your config**: `testMatch`, `include`, `exclude`, `roots`, `projects` and more
+- Uses the `jest`, `vitest` or `playwright` **installed in your project**
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### [📦 Monorepos & parameterized tests](https://firsttris.github.io/vscode-jest-runner/recipes.html#monorepo-with-jest-and-vitest-packages)
+
+- **Jest and Vitest side by side**, a config per package
+- `it.each`, `test.each`, `describe.each` with **one entry per row**
+- Dynamic names such as `it(MyClass.prototype.method.name, …)`
+
+</td>
+<td width="50%" valign="top">
+
+### [🧭 Commands & shortcuts](https://firsttris.github.io/vscode-jest-runner/usage.html#context-menus-and-commands)
+
+- **Context menu** in the editor and the file explorer
+- Run or debug a **file or a whole folder**
+- **Command Palette** commands and your own **keyboard shortcuts**
+
+</td>
+</tr>
+</table>
+
+Also works with **Create React App** and other wrappers, **ESM on Jest**, **nvm, fnm and Volta**, and
+**Windows shells** (PowerShell, cmd.exe, Git Bash), see the [Recipes](https://firsttris.github.io/vscode-jest-runner/recipes.html).
+The **Jest Runner** output channel logs what was detected and which command was started.
 
 ### Supported test frameworks
 
@@ -89,7 +136,7 @@ was started. Every setting is in the [Settings Reference](https://firsttris.gith
 | [Vitest](https://vitest.dev/) | ✅ | ✅ | ✅ | `vitest.config.*` or `vite.config.*` with a `test` section, dependency or binary |
 | [Playwright](https://playwright.dev/) | ✅ | ✅ | — | `import ... from '@playwright/test'`, `playwright.config.*` |
 | [Rstest](https://rstest.rs/) | ✅ | ✅ | ✅ | `import ... from '@rstest/core'`, `rstest.config.*` |
-| [Bun test](https://bun.sh/docs/cli/test) | ✅ | ✅ ¹ | ✅ | `import ... from 'bun:test'`, `bun.lock` |
+| [Bun test](https://bun.sh/docs/cli/test) ¹ | ✅ | ✅ | ✅ | `import ... from 'bun:test'`, `bun.lock` |
 | [Deno test](https://docs.deno.com/runtime/fundamentals/testing/) | ✅ | ✅ | ✅ | `Deno.test(...)`, `@std/assert` imports, `deno.json` |
 | [Node.js test runner](https://nodejs.org/api/test.html) | ✅ | ✅ | ✅ | `import ... from 'node:test'` |
 
@@ -122,12 +169,21 @@ nothing until you click.
 
 ## Quick start
 
-Jest Runner runs in VS Code 1.100 or newer and in the editors based on it. Most projects need no configuration.
+1. Install **Jest Runner** from the Extensions view (`Ctrl+Shift+X` / `Cmd+Shift+X`).
+2. Open a test file. **Run** and **Debug** appear above each `describe`, `it` and `test`.
+3. Click **Run** to start that test in the terminal, or **Debug** to stop at your breakpoints.
 
-Pick the way that suits your editor:
+That is all: Jest Runner reads your `jest.config.*`, `vitest.config.*`, `playwright.config.*`, `rstest.config.*` or
+`deno.json` to find your tests. Want the tree in the Testing view? Add this to your settings:
 
-- **Extensions view:** search for **Jest Runner** (`Ctrl+Shift+X` / `Cmd+Shift+X`) and click **Install**, or open
-  it in the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=firsttris.vscode-jest-runner).
+```json
+"jestrunner.enableTestExplorer": true
+```
+
+<details>
+<summary><b>Other ways to install</b>: command line, Open VSX, VSIX, an agent</summary>
+<br>
+
 - **Command line:** `code --install-extension firsttris.vscode-jest-runner`
 - **VSCodium, Cursor, Windsurf, Gitpod:** from [Open VSX](https://open-vsx.org/extension/firsttris/vscode-jest-runner),
   where every release is published too.
@@ -138,23 +194,32 @@ Pick the way that suits your editor:
   [Getting Started guide](https://firsttris.github.io/vscode-jest-runner/getting-started.html) and the
   [Recipes](https://firsttris.github.io/vscode-jest-runner/recipes.html)."
 
-Then open a test file: **Run** and **Debug** appear above each `describe`, `it` and `test`. Click **Run** to start
-that test in the integrated terminal, or **Debug** to stop at your breakpoints. For the tree in the Testing view,
-add this to your settings:
-
-```json
-"jestrunner.enableTestExplorer": true
-```
-
-Everything else is optional: commands per framework, run and debug options, config paths and test patterns are
-in the [Settings Reference](https://firsttris.github.io/vscode-jest-runner/configuration.html), ready-made setups
-for Create React App, nvm, ESM, monorepos and Windows shells in the [Recipes](https://firsttris.github.io/vscode-jest-runner/recipes.html).
+Jest Runner runs in VS Code 1.100 or newer and in the editors based on it.
+</details>
 
 > **Important:** Jest Runner does not bring a test framework of its own. It runs the `jest`, `vitest`,
 > `playwright`, `rstest`, `bun`, `deno` or `node` of your project, so install the framework in the project
 > (`npm install --save-dev jest`, for example). Inline coverage for Vitest also needs `@vitest/coverage-v8` or
 > `@vitest/coverage-istanbul` and `coverage.provider` in its config, see
 > [Coverage](https://firsttris.github.io/vscode-jest-runner/usage.html#coverage).
+
+### Most used settings
+
+Most projects need none. When you do, every option lives under `jestrunner.*`:
+
+| Setting | What it does |
+|---|---|
+| `jestrunner.enableTestExplorer` | Tests in the Testing view with Run, Debug and Coverage profiles. Default `false`. |
+| `jestrunner.codeLens` | Which actions appear above a test: `run`, `debug`, `watch`, `coverage`, `current-test-coverage`. |
+| `jestrunner.jestCommand`, `vitestCommand`, … | Replace the command, e.g. `npm run test --` for Create React App. |
+| `jestrunner.runOptions`, `vitestRunOptions`, … | Extra CLI flags per framework, e.g. `["--colors"]`. |
+| `jestrunner.configPath`, `vitestConfigPath` | A config path, or a glob-to-config mapping for several configs. |
+| `jestrunner.projectPath` | Run tests from a sub folder instead of the workspace root. |
+| `jestrunner.useNearestConfig` | Use the closest config file above the test file. |
+| `jestrunner.enableESM` | Add `--experimental-vm-modules` for ESM projects on Jest. |
+
+Every setting with examples: [Settings Reference](https://firsttris.github.io/vscode-jest-runner/configuration.html).
+Ready-made setups: [Recipes](https://firsttris.github.io/vscode-jest-runner/recipes.html).
 
 ## FAQ
 
@@ -184,7 +249,9 @@ and `include` patterns decide. Details are in [Test Detection](https://firsttris
 Enable `jestrunner.enableDebugLogs` and open the **Jest Runner** output channel: it logs which config was read and
 which patterns were applied. Config files are read by a static parser that does not execute code, so a config built
 at runtime may not be understood. In that case set `jestrunner.disableFrameworkConfig: true` and list your test globs
-in `jestrunner.defaultTestPatterns`. More in [Troubleshooting](https://firsttris.github.io/vscode-jest-runner/troubleshooting.html).
+in `jestrunner.defaultTestPatterns`, see
+[A config the parser cannot read](https://firsttris.github.io/vscode-jest-runner/recipes.html#a-config-the-parser-cannot-read).
+More in [Troubleshooting](https://firsttris.github.io/vscode-jest-runner/troubleshooting.html).
 </details>
 
 <details>

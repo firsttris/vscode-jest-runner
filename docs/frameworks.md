@@ -7,18 +7,18 @@ and how do I debug it?* This page lists the answers per framework. How the answe
 
 ## At a glance
 
-| | Jest | Vitest | Playwright | Rstest | Bun | Deno | Node.js |
+| | Jest | Vitest | Playwright | Rstest | Bun ¹ | Deno | Node.js |
 |---|---|---|---|---|---|---|---|
 | Run (terminal) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Run (Test Explorer) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Debug | ✅ | ✅ | ✅ | ✅ | ✅ ¹ | ✅ | ✅ |
+| Debug | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Coverage in the editor | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ |
 | Test name filter | `-t` | `-t` | `-g` | `-t` | `-t` | `--filter` | `--test-name-pattern` |
 | Default command | `node <jest.js>` ² | `node <vitest.mjs>` ² | `npx playwright` | `node <rstest.js>` ² | `bun` | `deno` | `node` |
 | Config file read | `jest.config.*`, `package.json` | `vitest.config.*`, `vite.config.*` | `playwright.config.*` | `rstest.config.*` | — | `deno.json(c)` | — |
 | Results | injected reporter | injected reporter | JSON output | JUnit | JUnit | JUnit | injected reporter, TAP fallback |
 
-¹ Needs the [Bun for Visual Studio Code](https://marketplace.visualstudio.com/items?itemName=Oven.bun-vscode) extension.
+¹ Debugging Bun tests needs the [Bun for Visual Studio Code](https://marketplace.visualstudio.com/items?itemName=Oven.bun-vscode) extension.
 ² The binary of the package installed in the project; `npx --no-install <name>` when none is found.
 
 Every default command can be replaced with a `jestrunner.*Command` setting, and every run and debug can be
