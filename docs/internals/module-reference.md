@@ -8,10 +8,11 @@ once.
 
 | File | Responsibility | Key exports | Used by |
 |---|---|---|---|
-| `extension.ts` | Activation: creates `TestRunnerConfig`, `TestRunner`, `TestRunnerCodeLensProvider`; registers all `extension.*` commands wrapped in error handling; maintains the `jestrunner.isTestFile` context key; creates and disposes `JestTestController` on the `enableTestExplorer` setting; clears caches on setting changes | `activate`, `deactivate` | VS Code |
+| `extension.ts` | Activation: creates `TestRunnerConfig`, `TestRunner`, `TestRunnerCodeLensProvider`; registers all `extension.*` commands wrapped in error handling; maintains the `jestrunner.isTestFile` context key; creates and disposes `JestTestController` on the `enableTestExplorer` setting; updates context key and CodeLens when `DetectionWatcher` reports a change | `activate`, `deactivate` | VS Code |
 | `testRunner.ts` | Terminal path: run / debug the current test, file or path, run the previous command; finds the test at the cursor; builds the shell command | `TestRunner` | `extension.ts` |
 | `testRunnerConfig.ts` | Facade over settings and detection: executable per framework, working directory, config path, argument building, debug configuration, variable resolution | `TestRunnerConfig` | `extension.ts`, `TestController.ts`, `TestRunExecutor`, `DebugHandler`, `TestArgumentBuilder`, `DebugConfigurationProvider` |
-| `frameworkAdapters.ts` | Pure argument builders per framework for one file and one test name; the Vitest name pattern; the unquoted batch name filter | `getFrameworkAdapter`, `buildTestNameFilter` | `testRunnerConfig.ts`, `TestArgumentBuilder` |
+| `frameworks.ts` | One definition per framework: command, config path, run and debug options, argument builder, supported actions | `getFramework`, `supportsAction`, `translateActionOptions` | `testRunnerConfig.ts`, `testRunner.ts`, `TestArgumentBuilder.ts`, `DebugConfigurationProvider.ts`, `TestRunnerCodeLensProvider.ts` |
+| `frameworkAdapters.ts` | Pure argument builders per framework for one file and one test name; the Vitest name pattern; the unquoted batch name filter | `buildJestArgs`, `buildVitestArgs`, ..., `buildTestNameFilter` | `frameworks.ts`, `TestArgumentBuilder` |
 | `TerminalManager.ts` | The reused terminals, one per framework, cwd and env; leaves those with a running watch alone | `TerminalManager` | `testRunner.ts` |
 | `TestRunnerCodeLensProvider.ts` | CodeLens per test node and option; groups `each` rows into a quick-pick menu; caches the last good result per file | `TestRunnerCodeLensProvider` | `extension.ts` |
 | `util.ts` | `CodeLensOption` type and validation | `validateCodeLensOptions`, `CodeLensOption`, `pushMany` | `config/Settings.ts`, `TestRunnerCodeLensProvider.ts` |
@@ -20,12 +21,12 @@ once.
 
 | File | Responsibility | Key exports | Used by |
 |---|---|---|---|
-| `TestController.ts` | Creates the `vscode.TestController`, the four run profiles, the watchers; serializes full discoveries | `JestTestController` | `extension.ts` |
+| `TestController.ts` | Creates the `vscode.TestController`, the four run profiles, the file watcher; serializes full discoveries | `JestTestController` | `extension.ts` |
 | `testDiscovery.ts` | Workspace scan for test files; folder / file / test item creation; parsing a file into items | `discoverTests`, `findTestFiles`, `getOrCreateFileTestItem`, `getOrCreateFolderTestItem`, `findFileTestItem`, `findFolderTestItem`, `parseTestsInFile`, `processTestNodes` | `TestController.ts`, `TestFileWatcher` |
 | `testController/TestRunExecutor.ts` | Run and Coverage handlers: grouping into run contexts, fast vs. standard mode, Windows command length handling, JUnit file pickup, Deno coverage conversion, coverage processing | `TestRunExecutor` | `TestController.ts` |
 | `testController/DebugHandler.ts` | Debug profile: finds the first leaf and starts a debug session | `DebugHandler` | `TestController.ts` |
 | `testController/TestFileWatcher.ts` | Keeps items in sync with file create / change / delete / open / save; mtime-based re-parse | `TestFileWatcher` | `TestController.ts` |
-| `testController/TestConfigWatcher.ts` | Emits a change when settings or any framework config file change; watches custom config paths | `TestConfigWatcher` | `TestController.ts` |
+| `testController/TestConfigWatcher.ts` | Emits a change when settings or any framework config file change; watches custom config paths | `TestConfigWatcher` | `DetectionWatcher` |
 | `execution/TestCollector.ts` | Request → leaves per file; partial-selection check against the file's leaf count | `collectTestsByFile`, `isPartiallySelected` | `TestRunExecutor`, `TestArgumentBuilder` |
 | `execution/TestArgumentBuilder.ts` | Batched argument strategies per framework with reporters and coverage flags; fast-mode decision | `buildTestArgs`, `buildTestArgsFast`, `canUseFastMode` | `TestRunExecutor` |
 | `execution/TestProcessRunner.ts` | Spawning (shell-less, cmd.exe for `.cmd` shims), streaming with incremental structured parsing, buffer limit, cancellation, process tree kill; fast mode by exit code | `executeTestCommand`, `executeTestCommandFast`, `runsInWindowsShell`, `logTestExecution` | `TestRunExecutor` |
@@ -39,9 +40,10 @@ once.
 | File | Responsibility | Key exports | Used by |
 |---|---|---|---|
 | `testDetection/frameworkDefinitions.ts` | Framework names, config file names, binary names, default patterns, coverage constants, shared types | `testFrameworks`, `allTestFrameworks`, `DEFAULT_TEST_PATTERNS`, `TestFrameworkName`, `TestPatterns`, `TestPatternResult`, ... | everything in detection, `TestConfigWatcher`, `coverageProvider`, `ConfigResolver` |
-| `testDetection/frameworkDetection.ts` | Which framework owns a file and from which directory: content checks, config files, dependencies, binaries, custom configs, parent directory walk | `findTestFrameworkDirectory`, `detectTestFramework`, `isFrameworkUsedIn`, `isNodeTestFile`, `isBunTestFile`, `isDenoTestFile`, `isPlaywrightTestFile`, `isRstestTestFile`, `getParentDirectories`, `invalidateNodeTestCache` | `testFileDetection.ts`, `testFileCache.ts`, `testRunnerConfig.ts`, `parser.ts`, `TestFileWatcher` |
+| `testDetection/frameworkDetection.ts` | Which framework owns a file and from which directory: content checks, config files, dependencies, binaries, custom configs, parent directory walk | `findTestFrameworkDirectory`, `detectTestFramework`, `isFrameworkUsedIn`, `isNodeTestFile`, `isBunTestFile`, `isDenoTestFile`, `isPlaywrightTestFile`, `isRstestTestFile`, `getParentDirectories` | `testFileDetection.ts`, `testFileCache.ts`, `testRunnerConfig.ts`, `parser.ts`, `TestFileWatcher` |
 | `testDetection/testFileDetection.ts` | Which patterns apply to a file (settings, custom configs, parent directories, defaults); pattern match; conflict check; convenience predicates | `matchesTestFilePattern`, `isTestFile`, `isJestTestFile`, `isVitestTestFile`, `getTestFrameworkForFile`, `hasConflictingTestFramework` | `testFileCache.ts`, `testRunnerConfig.ts`, `TestRunExecutor`, `coverageProvider.ts` |
 | `testDetection/testFileCache.ts` | The cached "is this a test file, of which framework" decision | `testFileCache` | `extension.ts`, `TestRunnerCodeLensProvider.ts`, `testDiscovery.ts`, `TestFileWatcher`, `TestController.ts` |
+| `testDetection/DetectionWatcher.ts` | Always-on cache invalidation; owns the source file watcher and `TestConfigWatcher`, both shared with the Test Explorer | `DetectionWatcher` | `extension.ts`, `TestController.ts` |
 | `testDetection/configParsing.ts` | Config file lookup in a directory with the Vite and `package.json` special cases; binary lookup; custom config resolution; default patterns | `getConfigPath`, `binaryExists`, `resolveAndValidateCustomConfig`, `packageJsonHasJestConfig`, `getDefaultTestPatterns` | `frameworkDetection.ts`, `testFileDetection.ts`, `ConfigResolver.ts` |
 | `testDetection/patternMatching.ts` | Glob and regex matching with roots, ignore and exclude patterns, `<rootDir>`; Jest-vs-Vitest tie break | `fileMatchesPatternsExplicit`, `detectFrameworkByPatternMatch` | `testFileDetection.ts`, `frameworkDetection.ts` |
 | `testDetection/configParsers/parseUtils.ts` | The static config evaluator: bindings, `require()` of local files, export unwrapping | `parseConfigObject`, `readConfigFile` | all config parsers |
@@ -53,7 +55,7 @@ once.
 | `testDetection/configParsers/cypressParser.ts` | `specPattern`, to exclude Cypress specs | `getCypressSpecPattern` | `testFileDetection.ts` |
 | `ConfigResolver.ts` | `jestrunner.configPath` / `vitestConfigPath` resolution incl. glob mappings and nearest-config search; cached per directory | `resolveConfigPath`, `findConfigPath` | `testRunnerConfig.ts` |
 | `cache/CacheManager.ts` | Directory-framework, file-framework and config-path caches with targeted invalidation | `cacheManager`, `CacheManager` | detection, `ConfigResolver.ts`, `TestController.ts`, `TestFileWatcher` |
-| `config/Settings.ts` | Typed getters for every `jestrunner.*` setting, with array validation and per-framework lookups | `getJestCommand`, `getVitestRunOptions`, `getRunOptionsForFramework`, `getDebugOptionsForFramework`, ... | `testRunnerConfig.ts`, `DebugConfigurationProvider.ts`, `TestConfigWatcher`, `configParsing.ts`, `testDiscovery.ts`, `frameworkDetection.ts` |
+| `config/Settings.ts` | Typed getters for every `jestrunner.*` setting, with array validation | `getJestCommand`, `getVitestRunOptions`, ... | `frameworks.ts`, `testRunnerConfig.ts`, `DebugConfigurationProvider.ts`, `TestConfigWatcher`, `configParsing.ts`, `testDiscovery.ts`, `frameworkDetection.ts` |
 
 ## Parsing test files and runner output
 

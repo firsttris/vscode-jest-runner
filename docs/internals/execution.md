@@ -43,7 +43,16 @@ Test Explorer). It wraps `config/Settings.ts` and the detection modules and answ
 - **`get*ConfigPath(file)`**: the config to pass explicitly, usually empty.
 - **`buildTestArgs(file, testName, withQuotes, options)`**: dispatches to the framework's adapter with the
   config path and the framework's `*RunOptions`.
-- **`getEnvironmentForRun(file)`**: `NODE_OPTIONS=--experimental-vm-modules` when `jestrunner.enableESM` is on.
+- **`getEnvironmentForRun(framework)`**: for Jest with `jestrunner.enableESM`, the existing `NODE_OPTIONS` plus
+  `--experimental-vm-modules`. The other frameworks run ES modules without it.
+
+### `frameworks.ts`: one definition per framework
+
+`getFramework(name)` returns how a framework is run: command, config path, run and debug options, argument
+builder and the `actions` it supports (`watch`, `updateSnapshots`, `coverage`, `currentFileCoverage`) with the
+options that start them. `translateActionOptions` turns the `--watch`, `-u` or `--coverage` of a command or
+profile into those options and throws an `UnsupportedActionError` for a missing action, which the terminal path
+shows as a warning and the Test Explorer as the failure message. Run options from the settings are not translated.
 
 ### `frameworkAdapters.ts`: one file, one test
 
@@ -57,8 +66,8 @@ directly by the terminal path and, for single-file runs, by the Test Explorer an
 | vitest | `[run] <file> [--config <config>] [-t ^name$] options runOptions`; `run` only without `--watch`; the name pattern allows ` > ` between levels (Vitest 5) |
 | node-test | `--test [--test-reporter <node-reporter.mjs> --test-reporter-destination stdout] [--test-name-pattern ^name$] options [coverage reporters] <file>` |
 | bun | `test [-t ^name$] [--coverage --coverage-reporter=lcov] options runOptions <file>` |
-| deno | `test --allow-all [--filter ^name$] --junit-path=.deno-report.xml options runOptions [--coverage=coverage] <file>` |
-| playwright | `test [-g name] options runOptions <file>` |
+| deno | `test --allow-all [--filter ^name$] --junit-path=.deno-report.xml options runOptions [--coverage=coverage] <file> [-- <script args>]` |
+| playwright | `test [-g name] options runOptions <file>`; the file goes first when `-u` would be last, as it would be read as its mode |
 | rstest | `[--config <config>] <file> [-t ^name$] options runOptions` |
 
 `withQuotes` decides whether the file path and the name are wrapped by `quote()` (single quotes on POSIX,
@@ -88,7 +97,7 @@ whose last command has a watch flag is neither reused nor disposed until the she
 the watch or the terminal is closed. `runPreviousTest` replays the last
 command string (or debug configuration) with the same cwd and env.
 
-`--collectCoverageFrom` for the `current-test-coverage` CodeLens is computed in `getCoverageOptions`:
+The glob for the `current-test-coverage` CodeLens is computed in `getCoverageTarget`:
 `foo.test.ts` → `**/foo.ts` if that file exists next to the test, else `**/<test dir name>/**`.
 
 ## The Test Explorer path

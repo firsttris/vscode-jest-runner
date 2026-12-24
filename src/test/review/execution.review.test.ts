@@ -1,6 +1,6 @@
 import type * as vscode from 'vscode';
 import { buildTestArgs } from '../../execution/TestArgumentBuilder';
-import { getFrameworkAdapter } from '../../frameworkAdapters';
+import { getFramework } from '../../frameworks';
 import type { TestRunnerConfig } from '../../testRunnerConfig';
 import { normalizeArgsForNonShellSpawn } from '../../utils/ShellUtils';
 
@@ -48,7 +48,7 @@ const makeItem = (
 describe('execution review', () => {
 	describe('Deno test name filter', () => {
 		it('single-test filter of the deno adapter matches the selected test', () => {
-			const args = getFrameworkAdapter('deno').buildArgs(
+			const args = getFramework('deno').buildArgs(
 				'/project/math_test.ts',
 				'adds numbers',
 				false,
@@ -92,7 +92,7 @@ describe('execution review', () => {
 
 	describe('run options with flag values', () => {
 		it('keeps every value of playwrightRunOptions such as --workers 1 --retries 1', () => {
-			const args = getFrameworkAdapter('playwright').buildArgs(
+			const args = getFramework('playwright').buildArgs(
 				'/project/e2e/login.spec.ts',
 				undefined,
 				false,

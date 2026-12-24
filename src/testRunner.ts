@@ -1,5 +1,10 @@
 import { existsSync } from 'node:fs';
 import * as vscode from 'vscode';
+import {
+	getActionOptions,
+	translateActionOptions,
+	UnsupportedActionError,
+} from './frameworks';
 import { parse } from './parser';
 import { TerminalManager } from './TerminalManager';
 import type { TestRunnerConfig } from './testRunnerConfig';
@@ -75,11 +80,14 @@ export class TestRunner {
 		const currentTestName = typeof argument === 'string' ? argument : undefined;
 		const testName = currentTestName || this.findCurrentTestName(editor);
 
-		const finalOptions = this.getCoverageOptions(
+		const finalOptions = this.resolveOptions(
 			filePath,
-			collectCoverageFromCurrentFile,
 			options,
+			collectCoverageFromCurrentFile,
 		);
+		if (!finalOptions) {
+			return;
+		}
 		const command = this.buildCommand(filePath, testName, finalOptions);
 		await this.executeCommand(command, filePath);
 	}
@@ -93,7 +101,11 @@ export class TestRunner {
 		await editor.document.save();
 
 		const filePath = editor.document.fileName;
-		const command = this.buildCommand(filePath, undefined, options);
+		const finalOptions = this.resolveOptions(filePath, options);
+		if (!finalOptions) {
+			return;
+		}
+		const command = this.buildCommand(filePath, undefined, finalOptions);
 		await this.executeCommand(command, filePath);
 	}
 
@@ -232,28 +244,44 @@ export class TestRunner {
 		return `${command} ${args.join(' ')}`;
 	}
 
-	private getCoverageOptions(
+	/**
+	 * The options of an action as the framework of `filePath` takes them, or
+	 * undefined, after a message, if it does not support the action.
+	 */
+	private resolveOptions(
 		filePath: string,
-		collectCoverageFromCurrentFile?: boolean,
-		options?: string[],
-	): string[] {
-		if (!collectCoverageFromCurrentFile) {
-			return options || [];
+		options: string[] = [],
+		collectCoverageFromCurrentFile = false,
+	): string[] | undefined {
+		const framework = this.config.getTestFramework(filePath);
+		try {
+			return [
+				...translateActionOptions(framework, options),
+				...(collectCoverageFromCurrentFile
+					? [
+							...getActionOptions(framework, 'currentFileCoverage'),
+							quote(this.getCoverageTarget(filePath)),
+						]
+					: []),
+			];
+		} catch (error) {
+			if (!(error instanceof UnsupportedActionError)) throw error;
+			vscode.window.showWarningMessage(error.message);
+			return undefined;
 		}
+	}
 
-		const finalOptions = [...(options || [])];
+	/** Glob of the file under test, or of its folder when there is none. */
+	private getCoverageTarget(filePath: string): string {
 		const targetFileDir = getDirName(filePath);
 		const targetFileName = getFileName(filePath).replace(
 			/\.(test|spec)\./,
 			'.',
 		);
 
-		const coverageTarget = existsSync(`${targetFileDir}/${targetFileName}`)
+		return existsSync(`${targetFileDir}/${targetFileName}`)
 			? `**/${targetFileName}`
 			: `**/${getFileName(targetFileDir)}/**`;
-
-		finalOptions.push('--collectCoverageFrom', quote(coverageTarget));
-		return finalOptions;
 	}
 
 	private async executeCommand(

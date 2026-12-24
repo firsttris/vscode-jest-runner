@@ -88,7 +88,8 @@ The debugger does not go through the shell. Point it at the Node binary you want
 "jestrunner.enableESM": true
 ```
 
-adds `NODE_OPTIONS=--experimental-vm-modules` to runs and debug sessions. Alternatively make it part of the
+adds `--experimental-vm-modules` to the `NODE_OPTIONS` of Jest runs and debug sessions, keeping what is already set
+there. Alternatively make it part of the
 command:
 
 ```json
@@ -126,7 +127,8 @@ Add the `current-test-coverage` CodeLens action:
 ```
 
 For `src/user.test.ts` it runs with `--collectCoverageFrom '**/user.ts'`; if no such file exists, with the
-folder of the test file.
+folder of the test file. Vitest and Rstest get `--coverage.include`, Node.js `--test-coverage-include`; Bun, Deno
+and Playwright have no such option, so the action is left out there.
 
 ## Playwright: headed runs and a custom config
 

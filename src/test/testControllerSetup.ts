@@ -3,6 +3,7 @@ import { PassThrough } from 'node:stream';
 import * as vscode from 'vscode';
 import * as parser from '../parser';
 import { JestTestController } from '../TestController';
+import { DetectionWatcher } from '../testDetection/DetectionWatcher';
 import { testFileCache } from '../testDetection/testFileCache';
 import * as TestNameUtils from '../utils/TestNameUtils';
 import {
@@ -30,6 +31,7 @@ export {
 jest.mock('child_process');
 
 export interface TestControllerSetup {
+	detectionWatcher: DetectionWatcher;
 	controller: JestTestController;
 	mockContext: vscode.ExtensionContext;
 	mockWorkspaceFolder: vscode.WorkspaceFolder;
@@ -170,7 +172,20 @@ export function setupTestController(): TestControllerSetup {
 	const mockContext = createMockContext();
 	const mockWorkspaceFolder = createMockWorkspaceFolder();
 	setupTestControllerMocks(mockWorkspaceFolder);
-	const controller = new JestTestController(mockContext);
+	const detectionWatcher = new DetectionWatcher(
+		'**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}',
+	);
+	// Leaves the handlers of the controller as the first ones registered.
+	const { sourceFiles } = detectionWatcher;
+	for (const register of [
+		sourceFiles.onDidChange,
+		sourceFiles.onDidCreate,
+		sourceFiles.onDidDelete,
+		vscode.workspace.onDidSaveTextDocument,
+	]) {
+		(register as unknown as jest.Mock).mockClear();
+	}
+	const controller = new JestTestController(mockContext, detectionWatcher);
 
-	return { controller, mockContext, mockWorkspaceFolder };
+	return { controller, detectionWatcher, mockContext, mockWorkspaceFolder };
 }

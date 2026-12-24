@@ -136,7 +136,10 @@ describe('JestTestController - edge cases', () => {
 			},
 		} as any);
 
-		const newController = new JestTestController(setup.mockContext);
+		const newController = new JestTestController(
+			setup.mockContext,
+			setup.detectionWatcher,
+		);
 
 		const mockTestController = (vscode.tests.createTestController as jest.Mock)
 			.mock.results[1].value;
@@ -171,7 +174,10 @@ describe('JestTestController - edge cases', () => {
 			},
 		} as any);
 
-		const newController = new JestTestController(setup.mockContext);
+		const newController = new JestTestController(
+			setup.mockContext,
+			setup.detectionWatcher,
+		);
 
 		expect(() => newController).not.toThrow();
 

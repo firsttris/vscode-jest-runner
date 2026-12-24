@@ -63,5 +63,5 @@ after the run.
 ## Terminal coverage
 
 The `coverage` and `current-test-coverage` CodeLens actions and the two coverage commands only add
-`--coverage` (and `--collectCoverageFrom`) to the terminal command. The framework prints its text summary and
+`--coverage` (and `--collectCoverageFrom` or the framework's equivalent) to the terminal command. The framework prints its text summary and
 writes its configured reporters; nothing is read back.

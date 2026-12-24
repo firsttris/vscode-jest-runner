@@ -164,7 +164,7 @@ describe('JestTestController - constructor and dispose', () => {
 	});
 
 	describe('dispose', () => {
-		it('should dispose test controller and watchers', () => {
+		it('should dispose the test controller but not the shared watchers', () => {
 			const mockTestController = (
 				vscode.tests.createTestController as jest.Mock
 			).mock.results[0].value;
@@ -175,7 +175,14 @@ describe('JestTestController - constructor and dispose', () => {
 			setup.controller.dispose();
 
 			expect(mockTestController.dispose).toHaveBeenCalled();
-			expect(mockWatcher.dispose).toHaveBeenCalled();
+			expect(mockWatcher.dispose).not.toHaveBeenCalled();
+			for (const register of [
+				mockWatcher.onDidChange,
+				mockWatcher.onDidCreate,
+				mockWatcher.onDidDelete,
+			]) {
+				expect(register.mock.results[0].value.dispose).toHaveBeenCalled();
+			}
 		});
 	});
 });
@@ -414,7 +421,10 @@ describe('JestTestController - test discovery', () => {
 			vscode.Uri.file('/workspace/error.test.ts'),
 		]);
 
-		const newController = new JestTestController(setup.mockContext);
+		const newController = new JestTestController(
+			setup.mockContext,
+			setup.detectionWatcher,
+		);
 		const mockResults = (vscode.tests.createTestController as jest.Mock).mock
 			.results;
 		const mockTestController = mockResults[mockResults.length - 1].value;
@@ -437,7 +447,10 @@ describe('JestTestController - test discovery', () => {
 			},
 		} as any);
 
-		const newController = new JestTestController(setup.mockContext);
+		const newController = new JestTestController(
+			setup.mockContext,
+			setup.detectionWatcher,
+		);
 		const mockTestController = (vscode.tests.createTestController as jest.Mock)
 			.mock.results[1].value;
 

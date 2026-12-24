@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import * as vscode from 'vscode';
 import { cacheManager } from '../cache/CacheManager';
@@ -37,7 +37,7 @@ const NO_FRAMEWORKS: ReadonlySet<string> = new Set();
 
 /**
  * Frameworks whose test module `filePath` imports. The file is read once
- * for all of them and cached until it changes (see invalidateNodeTestCache).
+ * for all of them and cached until it changes (see DetectionWatcher).
  */
 function getImportedFrameworks(filePath: string): ReadonlySet<string> {
 	const cached = cacheManager.getImportedFrameworks(filePath);
@@ -118,10 +118,6 @@ function hasFrameworkDependency(
 		sources.some((deps) => deps?.[frameworkName]) ||
 		!!packageJson[frameworkName]
 	);
-}
-
-export function invalidateNodeTestCache(filePath: string): void {
-	cacheManager.invalidate(filePath);
 }
 
 export function isFrameworkUsedIn(
@@ -339,6 +335,39 @@ const detectFrameworkByDependency = (
 	return framework ? { directory: rootPath, framework } : undefined;
 };
 
+const withoutDisabledPlaywright = (
+	result: FrameworkResult | undefined,
+): FrameworkResult | undefined =>
+	result?.framework === 'playwright' && isPlaywrightDisabled()
+		? undefined
+		: result;
+
+const isDirectory = (path: string): boolean => {
+	try {
+		return statSync(path, { throwIfNoEntry: false })?.isDirectory() ?? false;
+	} catch {
+		return false;
+	}
+};
+
+/**
+ * The framework that runs `folderPath`: its own or that of the nearest parent
+ * directory. Neither imports nor test patterns say anything about a folder.
+ */
+const findFolderFramework = (
+	folderPath: string,
+	rootPath: string,
+): FrameworkResult | undefined => {
+	for (const directory of getParentDirectories(folderPath, rootPath)) {
+		const framework = detectTestFramework(directory);
+		if (framework) {
+			return { directory, framework };
+		}
+	}
+	return undefined;
+};
+
+/** Accepts a folder too, for runs of everything below it. */
 export function findTestFrameworkDirectory(
 	filePath: string,
 ): FrameworkResult | undefined {
@@ -354,6 +383,14 @@ export function findTestFrameworkDirectory(
 	if (!workspaceFolder) return undefined;
 
 	const rootPath = workspaceFolder.uri.fsPath;
+
+	if (isDirectory(filePath)) {
+		return withoutDisabledPlaywright(
+			resolveCustomConfigs(filePath, rootPath) ??
+				findFolderFramework(filePath, rootPath) ??
+				detectFrameworkByDependency(rootPath),
+		);
+	}
 
 	const isNodeTest = isNodeTestFile(filePath);
 	if (isNodeTest) {
@@ -391,11 +428,9 @@ export function findTestFrameworkDirectory(
 		};
 	}
 
-	const result =
+	return withoutDisabledPlaywright(
 		resolveCustomConfigs(filePath, rootPath) ??
-		findFrameworkInParentDirs(filePath, rootPath) ??
-		detectFrameworkByDependency(rootPath);
-	return result?.framework === 'playwright' && isPlaywrightDisabled()
-		? undefined
-		: result;
+			findFrameworkInParentDirs(filePath, rootPath) ??
+			detectFrameworkByDependency(rootPath),
+	);
 }

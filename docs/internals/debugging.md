@@ -57,8 +57,8 @@ App recipe relies on this).
 
 ## Environment
 
-`mergeEnv` layers, later wins: the ESM env (`NODE_OPTIONS=--experimental-vm-modules` for Jest with
-`enableESM`), the env parsed from the command, the `env` of the `*DebugOptions`. An empty env is left out
+`mergeEnv` layers, later wins: the ESM env (for Jest with `enableESM`: the `NODE_OPTIONS` of the extension host
+plus `--experimental-vm-modules`), the env parsed from the command, the `env` of the `*DebugOptions`. An empty env is left out
 so VS Code's defaults apply.
 
 ## What is *not* done

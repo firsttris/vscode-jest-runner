@@ -8,6 +8,11 @@ import {
 	WorkspaceFolder,
 } from './__mocks__/vscode';
 
+// enableESM keeps the NODE_OPTIONS of the environment the tests run in.
+beforeEach(() => {
+	delete process.env.NODE_OPTIONS;
+});
+
 describe('TestRunnerConfig', () => {
 	describe('getEnvironmentForRun', () => {
 		let jestRunnerConfig: TestRunnerConfig;

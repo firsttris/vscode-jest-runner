@@ -15,6 +15,11 @@ import {
 
 const itNonWindows = isWindows() ? it.skip : it;
 
+// enableESM keeps the NODE_OPTIONS of the environment the tests run in.
+beforeEach(() => {
+	delete process.env.NODE_OPTIONS;
+});
+
 describe('TestRunnerConfig', () => {
 	beforeEach(() => {
 		// Default to 'jest' framework to prevent leakage and ensure predictable test behavior

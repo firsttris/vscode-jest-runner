@@ -17,7 +17,8 @@ flowchart TB
   TC --> TRE["TestRunExecutor<br/>Run, Coverage"]
   TC --> DH["DebugHandler<br/>Debug"]
   TC --> FW["TestFileWatcher<br/>files created / changed / deleted / opened / saved"]
-  TC --> CW["TestConfigWatcher<br/>config files and settings → refreshAllTests"]
+  DW["DetectionWatcher (from extension.ts)<br/>invalidates the caches"] --> FW
+  DW -->|"config files and settings → refreshAllTests"| TC
   TC --> CP["CoverageProvider"]
 ```
 
@@ -26,7 +27,7 @@ flowchart TB
 | Run | `Run` | `TestRunExecutor.runHandler` | yes |
 | Debug | `Debug` | `DebugHandler.debugHandler` | yes |
 | Coverage | `Coverage` | `TestRunExecutor.coverageHandler`, with `loadDetailedCoverage` for the inline details | yes |
-| Update Snapshots | `Run` | `TestRunExecutor.runHandler` with `['-u']` | no |
+| Update Snapshots | `Run` | `TestRunExecutor.runHandler` with `['-u']`, translated per framework | no |
 
 Every handler first awaits `ensureTestsDiscovered()`, so a run requested before the first scan (or during a
 refresh) sees the complete tree.
@@ -58,13 +59,16 @@ each other's items mid-way. `ensureTestsDiscovered()` awaits a running or queued
 
 ## Keeping the tree in sync (`TestFileWatcher`)
 
+The file system watcher belongs to `DetectionWatcher`, which runs without the Test Explorer too and has already
+invalidated the [detection caches](test-detection.md#the-caches) when these handlers run.
+
 | Event | Action |
 |---|---|
-| file changed on disk | invalidate its detection cache; if it has an item, re-parse (`reparse`) |
+| file changed on disk | if it has an item, re-parse (`reparse`) |
 | file created | if it is a test file, create its item and parse it |
-| file deleted | invalidate caches, remove the item from the root and from its folder item |
+| file deleted | remove the item from the root and from its folder item |
 | document opened | if it is a test file without children yet, create and parse |
-| document saved | invalidate, create the item if missing, re-parse |
+| document saved | create the item if missing, re-parse |
 | extension start | parse every already open test document |
 
 `reparse` compares the file's modification time with the one it last parsed: a save fires both the save event
@@ -73,12 +77,12 @@ the file item's children, so ids of moved tests change and VS Code updates the v
 
 ## Re-discovering on config changes (`TestConfigWatcher`)
 
-Fires `onDidChange` (→ `refreshAllTests`) when:
+Owned by `DetectionWatcher`. Fires `onDidChange` (→ caches cleared, then `refreshAllTests`) when:
 
-- a `jestrunner.*`, `jest.*` or `vitest.*` setting changes,
+- a `jestrunner.*` setting changes,
 - any file matching `**/<config file>` of any framework (`frameworkDefinitions.testFrameworks[].configFiles`,
   that is `jest.config.*`, `package.json`, `vitest.config.*`, `vite.config.*`, `bun.lock`, `deno.json`,
-  `playwright.config.*`, `rstest.config.*`) is created, changed or deleted,
+  `playwright.config.*`, `rstest.config.*`) is created, changed or deleted outside `node_modules`,
 - a file named in `jestrunner.configPath` or `jestrunner.vitestConfigPath` (string or mapping values) is
   created, changed or deleted; these watchers are rebuilt when the settings change.
 

@@ -122,7 +122,8 @@ The order that keeps the layers consistent:
    recognized from the file; `isFrameworkUsedIn` and `detectTestFramework` pick up the definition.
 3. `testDetection/configParsers/<name>Parser.ts` and `testFileDetection.ts`: which patterns the config
    contributes.
-4. `frameworkAdapters.ts`: the single-file arguments, including the name filter flag.
+4. `frameworkAdapters.ts`: the single-file arguments, including the name filter flag; then the entry in
+   `frameworks.ts` that ties command, config, options and arguments together.
 5. `testRunnerConfig.ts` and `config/Settings.ts` (plus `package.json` `contributes.configuration`): command,
    run options and debug options settings.
 6. `execution/TestArgumentBuilder.ts`: the batched strategy with the reporter or output format the Test

@@ -65,7 +65,7 @@ is set (or `jestrunner.useNearestConfig` found one); otherwise Jest resolves it 
 want.
 
 **Debug**: the resolved `jest.js` is the program, `--runInBand` is prepended, `jestrunner.debugOptions` is
-merged on top. With `jestrunner.enableESM` the session gets `NODE_OPTIONS=--experimental-vm-modules`.
+merged on top. With `jestrunner.enableESM` the session gets `--experimental-vm-modules` in `NODE_OPTIONS`.
 
 **Results** in the Test Explorer come from a reporter that Jest Runner adds (`--reporters default --reporters
 <tmp>/jest-reporter.cjs`) and that writes a structured block to stdout; `--json` output is the fallback.

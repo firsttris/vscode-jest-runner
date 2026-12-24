@@ -1,12 +1,15 @@
 import {
 	CodeLens,
 	type CodeLensProvider,
+	EventEmitter,
 	Range,
 	type TextDocument,
 	workspace,
 } from 'vscode';
+import { type FrameworkAction, supportsAction } from './frameworks';
 import { parseTestFile } from './parser';
 import { testFileCache } from './testDetection/testFileCache';
+import { getTestFrameworkForFile } from './testDetection/testFileDetection';
 import type { CodeLensOption } from './util';
 import { logError } from './utils/Logger';
 import {
@@ -36,6 +39,24 @@ const CODE_LENS_CONFIG: Record<
 		command: 'extension.runJestCurrentTestCoverage',
 	},
 };
+
+/** Options that need an action not every framework supports. */
+const ACTION_OF_CODE_LENS: Partial<Record<CodeLensOption, FrameworkAction>> = {
+	watch: 'watch',
+	coverage: 'coverage',
+	'current-test-coverage': 'currentFileCoverage',
+};
+
+function getSupportedOptions(
+	options: CodeLensOption[],
+	filePath: string,
+): CodeLensOption[] {
+	const framework = getTestFrameworkForFile(filePath);
+	return options.filter((option) => {
+		const action = ACTION_OF_CODE_LENS[option];
+		return !action || supportsAction(framework, action);
+	});
+}
 
 function getCodeLensForOption(
 	range: Range,
@@ -374,9 +395,33 @@ function getTestsBlocks(
 export class TestRunnerCodeLensProvider implements CodeLensProvider {
 	private lastSuccessfulCodeLens: Map<string, CodeLens[]> = new Map();
 
-	constructor(private readonly codeLensOptions: CodeLensOption[]) {}
+	private readonly changeEmitter = new EventEmitter<void>();
+	public readonly onDidChangeCodeLenses = this.changeEmitter.event;
+
+	/** Without any option no actions are shown. */
+	constructor(private codeLensOptions: CodeLensOption[]) {}
+
+	/** Shows other actions, in open editors too. */
+	public setOptions(codeLensOptions: CodeLensOption[]): void {
+		this.codeLensOptions = codeLensOptions;
+		this.lastSuccessfulCodeLens.clear();
+		this.refresh();
+	}
+
+	/** Makes VS Code ask for the actions of the open editors again. */
+	public refresh(): void {
+		this.changeEmitter.fire();
+	}
+
+	public dispose(): void {
+		this.changeEmitter.dispose();
+	}
 
 	public async provideCodeLenses(document: TextDocument): Promise<CodeLens[]> {
+		if (this.codeLensOptions.length === 0) {
+			return [];
+		}
+
 		try {
 			const workspaceFolder = workspace.getWorkspaceFolder(document.uri);
 			const workspaceFolderPath = workspaceFolder?.uri.fsPath;
@@ -392,12 +437,16 @@ export class TestRunnerCodeLensProvider implements CodeLensProvider {
 				[];
 
 			const processedGroups = new Set<string>();
+			const codeLensOptions = getSupportedOptions(
+				this.codeLensOptions,
+				document.fileName,
+			);
 
 			const codeLenses = parseResults.flatMap((parseResult) =>
 				getTestsBlocks(
 					parseResult,
 					parseResults,
-					this.codeLensOptions,
+					codeLensOptions,
 					undefined,
 					processedGroups,
 				),

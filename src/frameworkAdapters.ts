@@ -14,7 +14,7 @@ import {
 	resolveTestNameStringInterpolation,
 } from './utils/TestNameUtils';
 
-type BuildArgsFn = (
+export type BuildArgsFn = (
 	filePath: string,
 	testName: string | undefined,
 	withQuotes: boolean,
@@ -60,6 +60,19 @@ export const buildTestNameFilter = (
 	}
 };
 
+/**
+ * Splits off `--` and what follows it: arguments for the test script, which
+ * have to come after the test files.
+ */
+export const splitScriptArgs = (
+	options: string[],
+): { options: string[]; scriptArgs: string[] } => {
+	const index = options.indexOf('--');
+	return index === -1
+		? { options, scriptArgs: [] }
+		: { options: options.slice(0, index), scriptArgs: options.slice(index) };
+};
+
 const isVitestWatchOption = (option: string): boolean =>
 	option === '--watch' || option === '-w' || option.startsWith('--watch=');
 
@@ -69,7 +82,7 @@ const normalizeVitestOptions = (
 ): string[] =>
 	hasWatchMode ? options.filter((option) => option !== 'run') : options;
 
-const buildJestArgs: BuildArgsFn = (
+export const buildJestArgs: BuildArgsFn = (
 	filePath,
 	testName,
 	withQuotes,
@@ -92,7 +105,7 @@ const buildJestArgs: BuildArgsFn = (
 	return appendUniqueArgs(args, options, runOptions);
 };
 
-const buildVitestArgs: BuildArgsFn = (
+export const buildVitestArgs: BuildArgsFn = (
 	filePath,
 	testName,
 	withQuotes,
@@ -127,7 +140,7 @@ const buildVitestArgs: BuildArgsFn = (
 	return appendUniqueArgs(maybeRunArgs, allOptions);
 };
 
-const buildNodeTestArgs: BuildArgsFn = (
+export const buildNodeTestArgs: BuildArgsFn = (
 	filePath,
 	testName,
 	withQuotes,
@@ -185,7 +198,7 @@ const buildNodeTestArgs: BuildArgsFn = (
 	return [...withCoverage, q(toRunnerPath(filePath))];
 };
 
-const buildBunArgs: BuildArgsFn = (
+export const buildBunArgs: BuildArgsFn = (
 	filePath,
 	testName,
 	withQuotes,
@@ -222,15 +235,16 @@ const buildBunArgs: BuildArgsFn = (
 export const toDenoRegexFilter = (pattern: string): string =>
 	`/${pattern.replace(/\\([<>])/g, '$1')}/`;
 
-const buildDenoArgs: BuildArgsFn = (
+export const buildDenoArgs: BuildArgsFn = (
 	filePath,
 	testName,
 	withQuotes,
-	options,
+	allOptions,
 	_configPath,
 	runOptions,
 ) => {
 	const q = withQuotes ? quote : (s: string) => s;
+	const { options, scriptArgs } = splitScriptArgs(allOptions);
 	const args = ['test', '--allow-all'];
 
 	const resolved = prepareTestName(testName, false, true);
@@ -252,10 +266,10 @@ const buildDenoArgs: BuildArgsFn = (
 			: null,
 	);
 
-	return [...finalArgs, q(toRunnerPath(filePath))];
+	return [...finalArgs, q(toRunnerPath(filePath)), ...scriptArgs];
 };
 
-const buildPlaywrightArgs: BuildArgsFn = (
+export const buildPlaywrightArgs: BuildArgsFn = (
 	filePath,
 	testName,
 	withQuotes,
@@ -271,13 +285,15 @@ const buildPlaywrightArgs: BuildArgsFn = (
 		args.push('-g', resolved);
 	}
 
-	return [
-		...appendUniqueArgs(args, options, runOptions),
-		q(toRunnerPath(filePath)),
-	];
+	const file = q(toRunnerPath(filePath));
+	const [command, ...merged] = appendUniqueArgs(args, options, runOptions);
+	// Right after `-u [mode]`, the file would be read as the mode.
+	return merged[merged.length - 1] === '-u'
+		? [command, file, ...merged]
+		: [command, ...merged, file];
 };
 
-const buildRstestArgs: BuildArgsFn = (
+export const buildRstestArgs: BuildArgsFn = (
 	filePath,
 	testName,
 	withQuotes,
@@ -301,17 +317,3 @@ const buildRstestArgs: BuildArgsFn = (
 
 	return appendUniqueArgs(args, options, runOptions);
 };
-
-const adapters: Record<TestFrameworkName, BuildArgsFn> = {
-	jest: buildJestArgs,
-	vitest: buildVitestArgs,
-	'node-test': buildNodeTestArgs,
-	bun: buildBunArgs,
-	deno: buildDenoArgs,
-	playwright: buildPlaywrightArgs,
-	rstest: buildRstestArgs,
-};
-
-export const getFrameworkAdapter = (framework: TestFrameworkName) => ({
-	buildArgs: adapters[framework],
-});

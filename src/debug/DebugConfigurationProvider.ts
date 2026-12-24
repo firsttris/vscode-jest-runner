@@ -1,5 +1,6 @@
 import type * as vscode from 'vscode';
 import * as Settings from '../config/Settings';
+import { getFramework } from '../frameworks';
 import type { TestFrameworkName } from '../testDetection/frameworkDefinitions';
 import type { TestRunnerConfig } from '../testRunnerConfig';
 import { appendUniqueArgs, prependUniqueArgs } from '../utils/ArgUtils';
@@ -21,8 +22,7 @@ export const getDebugConfiguration = (
 	testName?: string,
 ): vscode.DebugConfiguration => {
 	const framework = config.getTestFramework(filePath) ?? 'jest';
-	const debugConfig = buildDebugConfiguration(
-		framework,
+	const debugConfig = debugConfigBuilders[framework](
 		config,
 		filePath,
 		testName,
@@ -30,34 +30,10 @@ export const getDebugConfiguration = (
 
 	// The debug options are spread into the base config, but the args built
 	// for the test file replace theirs, so they are appended here.
-	const userArgs = Settings.getDebugOptionsForFramework(framework).args;
+	const userArgs = getFramework(framework).getDebugOptions().args;
 	return Array.isArray(userArgs) && userArgs.length > 0
 		? { ...debugConfig, args: [...(debugConfig.args ?? []), ...userArgs] }
 		: debugConfig;
-};
-
-const buildDebugConfiguration = (
-	framework: TestFrameworkName,
-	config: TestRunnerConfig,
-	filePath?: string,
-	testName?: string,
-): vscode.DebugConfiguration => {
-	switch (framework) {
-		case 'bun':
-			return getBunDebugConfig(config, filePath, testName);
-		case 'deno':
-			return getDenoDebugConfig(config, filePath, testName);
-		case 'node-test':
-			return getNodeTestDebugConfig(config, filePath, testName);
-		case 'rstest':
-			return getRstestDebugConfig(config, filePath, testName);
-		case 'vitest':
-			return getVitestDebugConfig(config, filePath, testName);
-		case 'playwright':
-			return getPlaywrightDebugConfig(config, filePath, testName);
-		default:
-			return getJestDebugConfig(config, filePath, testName);
-	}
 };
 
 const getBunDebugConfig = (
@@ -284,9 +260,7 @@ const getJestDebugConfig = (
 	filePath?: string,
 	testName?: string,
 ): vscode.DebugConfiguration => {
-	const baseDebugEnv: Record<string, string> = config.enableESM
-		? { NODE_OPTIONS: '--experimental-vm-modules' }
-		: {};
+	const baseDebugEnv = config.getEnvironmentForRun('jest');
 	const commandState = getProgramCommandState(
 		resolveCommand(config, Settings.getJestCommand(), filePath),
 	);
@@ -353,6 +327,23 @@ const getJestDebugConfig = (
 		...executableState,
 		env: optionalEnv(debugEnv),
 	};
+};
+
+const debugConfigBuilders: Record<
+	TestFrameworkName,
+	(
+		config: TestRunnerConfig,
+		filePath?: string,
+		testName?: string,
+	) => vscode.DebugConfiguration
+> = {
+	jest: getJestDebugConfig,
+	vitest: getVitestDebugConfig,
+	'node-test': getNodeTestDebugConfig,
+	bun: getBunDebugConfig,
+	deno: getDenoDebugConfig,
+	playwright: getPlaywrightDebugConfig,
+	rstest: getRstestDebugConfig,
 };
 
 const createDebugConfigBase = (

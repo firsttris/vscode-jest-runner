@@ -1,6 +1,6 @@
 import type * as vscode from 'vscode';
 import { buildTestArgs } from '../execution/TestArgumentBuilder';
-import { getFrameworkAdapter } from '../frameworkAdapters';
+import { getFramework } from '../frameworks';
 import type { TestRunnerConfig } from '../testRunnerConfig';
 import {
 	normalizeArgsForNonShellSpawn,
@@ -859,7 +859,7 @@ describe('TestArgumentBuilder', () => {
 					withQuotes: boolean,
 					options: string[],
 				) =>
-					getFrameworkAdapter('jest').buildArgs(
+					getFramework('jest').buildArgs(
 						filePath,
 						testName,
 						withQuotes,
@@ -916,7 +916,7 @@ describe('TestArgumentBuilder', () => {
 					withQuotes: boolean,
 					options: string[],
 				) =>
-					getFrameworkAdapter('jest').buildArgs(
+					getFramework('jest').buildArgs(
 						filePath,
 						testName,
 						withQuotes,
@@ -974,7 +974,7 @@ describe('TestArgumentBuilder', () => {
 					withQuotes: boolean,
 					options: string[],
 				) =>
-					getFrameworkAdapter('jest').buildArgs(
+					getFramework('jest').buildArgs(
 						filePath,
 						testName,
 						withQuotes,

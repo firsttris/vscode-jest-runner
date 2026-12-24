@@ -3,7 +3,7 @@ import * as vscode from 'vscode';
 import { findConfigPath, resolveConfigPath } from './ConfigResolver';
 import * as Settings from './config/Settings';
 import { getDebugConfiguration } from './debug/DebugConfigurationProvider';
-import { getFrameworkAdapter } from './frameworkAdapters';
+import { getFramework } from './frameworks';
 import type { TestFrameworkName } from './testDetection/frameworkDefinitions';
 import { findTestFrameworkDirectory } from './testDetection/frameworkDetection';
 import { getTestFrameworkForFile } from './testDetection/testFileDetection';
@@ -22,6 +22,8 @@ const PROJECT_DIRECTORY_FRAMEWORKS: ReadonlySet<TestFrameworkName> = new Set([
 	'vitest',
 	'rstest',
 ]);
+
+const VM_MODULES_FLAG = '--experimental-vm-modules';
 
 export class TestRunnerConfig {
 	public getJestCommand(filePath?: string): string {
@@ -99,28 +101,8 @@ export class TestRunnerConfig {
 	}
 
 	public getTestCommand(filePath?: string): string {
-		if (filePath) {
-			const framework = getTestFrameworkForFile(filePath);
-			if (framework === 'vitest') {
-				return this.getVitestCommand(filePath);
-			}
-			if (framework === 'node-test') {
-				return this.getNodeTestCommand(filePath);
-			}
-			if (framework === 'bun') {
-				return this.bunCommand;
-			}
-			if (framework === 'deno') {
-				return this.denoCommand;
-			}
-			if (framework === 'playwright') {
-				return this.getPlaywrightCommand(filePath);
-			}
-			if (framework === 'rstest') {
-				return this.getRstestCommand(filePath);
-			}
-		}
-		return this.getJestCommand(filePath);
+		const framework = filePath ? getTestFrameworkForFile(filePath) : undefined;
+		return getFramework(framework).getCommand(this, filePath);
 	}
 
 	public get playwrightRunOptions(): string[] | null {
@@ -131,48 +113,37 @@ export class TestRunnerConfig {
 		return Settings.getPlaywrightDebugOptions();
 	}
 
-	public buildPlaywrightArgs(
-		filePath: string,
-		testName: string | undefined,
-		withQuotes: boolean,
-		options: string[] = [],
-	): string[] {
-		return getFrameworkAdapter('playwright').buildArgs(
-			filePath,
-			testName,
-			withQuotes,
-			options,
-			'',
-			Settings.getPlaywrightRunOptions(),
-		);
-	}
-
 	public buildTestArgs(
 		filePath: string,
 		testName: string | undefined,
 		withQuotes: boolean,
 		options: string[] = [],
 	): string[] {
-		const framework = this.getTestFramework(filePath);
-		if (framework === 'vitest') {
-			return this.buildVitestArgs(filePath, testName, withQuotes, options);
-		}
-		if (framework === 'node-test') {
-			return this.buildNodeTestArgs(filePath, testName, withQuotes, options);
-		}
-		if (framework === 'bun') {
-			return this.buildBunArgs(filePath, testName, withQuotes, options);
-		}
-		if (framework === 'deno') {
-			return this.buildDenoArgs(filePath, testName, withQuotes, options);
-		}
-		if (framework === 'playwright') {
-			return this.buildPlaywrightArgs(filePath, testName, withQuotes, options);
-		}
-		if (framework === 'rstest') {
-			return this.buildRstestArgs(filePath, testName, withQuotes, options);
-		}
-		return this.buildJestArgs(filePath, testName, withQuotes, options);
+		return this.buildFrameworkArgs(
+			this.getTestFramework(filePath),
+			filePath,
+			testName,
+			withQuotes,
+			options,
+		);
+	}
+
+	private buildFrameworkArgs(
+		name: TestFrameworkName | undefined,
+		filePath: string,
+		testName: string | undefined,
+		withQuotes: boolean,
+		options: string[],
+	): string[] {
+		const framework = getFramework(name);
+		return framework.buildArgs(
+			filePath,
+			testName,
+			withQuotes,
+			options,
+			framework.getConfigPath(this, filePath),
+			framework.getRunOptions(this),
+		);
 	}
 
 	public get enableESM(): boolean {
@@ -180,20 +151,23 @@ export class TestRunnerConfig {
 	}
 
 	/**
-	 * Environment for a run of `framework`: enableESM sets the NODE_OPTIONS
-	 * Jest needs for ES modules. Vitest and node:test support them natively.
+	 * Environment for a run of `framework`: enableESM adds the flag Jest needs
+	 * for ES modules to the NODE_OPTIONS that are already set.
 	 */
 	public getEnvironmentForRun(
 		framework: TestFrameworkName | undefined,
 	): Record<string, string> | undefined {
-		if (
-			!this.enableESM ||
-			framework === 'vitest' ||
-			framework === 'node-test'
-		) {
+		if (!this.enableESM || !getFramework(framework).needsVmModulesForESM) {
 			return undefined;
 		}
-		return { NODE_OPTIONS: '--experimental-vm-modules' };
+		const nodeOptions = (process.env.NODE_OPTIONS ?? '')
+			.split(/\s+/)
+			.filter(Boolean);
+		return {
+			NODE_OPTIONS: nodeOptions.includes(VM_MODULES_FLAG)
+				? nodeOptions.join(' ')
+				: [...nodeOptions, VM_MODULES_FLAG].join(' '),
+		};
 	}
 
 	public getTestFramework(filePath?: string): TestFrameworkName | undefined {
@@ -429,14 +403,12 @@ export class TestRunnerConfig {
 		withQuotes: boolean,
 		options: string[] = [],
 	): string[] {
-		const configPath = this.getJestConfigPath(filePath);
-		return getFrameworkAdapter('jest').buildArgs(
+		return this.buildFrameworkArgs(
+			'jest',
 			filePath,
 			testName,
 			withQuotes,
 			options,
-			configPath,
-			this.runOptions,
 		);
 	}
 
@@ -446,16 +418,12 @@ export class TestRunnerConfig {
 		withQuotes: boolean,
 		options: string[] = [],
 	): string[] {
-		const configPath = this.getVitestConfigPath(filePath);
-		const runOptions = this.vitestRunOptions;
-
-		return getFrameworkAdapter('vitest').buildArgs(
+		return this.buildFrameworkArgs(
+			'vitest',
 			filePath,
 			testName,
 			withQuotes,
 			options,
-			configPath,
-			runOptions,
 		);
 	}
 
@@ -465,13 +433,12 @@ export class TestRunnerConfig {
 		withQuotes: boolean,
 		options: string[] = [],
 	): string[] {
-		return getFrameworkAdapter('node-test').buildArgs(
+		return this.buildFrameworkArgs(
+			'node-test',
 			filePath,
 			testName,
 			withQuotes,
 			options,
-			'',
-			this.nodeTestRunOptions,
 		);
 	}
 
@@ -481,13 +448,12 @@ export class TestRunnerConfig {
 		withQuotes: boolean,
 		options: string[] = [],
 	): string[] {
-		return getFrameworkAdapter('bun').buildArgs(
+		return this.buildFrameworkArgs(
+			'bun',
 			filePath,
 			testName,
 			withQuotes,
 			options,
-			'',
-			Settings.getBunRunOptions(),
 		);
 	}
 
@@ -497,13 +463,27 @@ export class TestRunnerConfig {
 		withQuotes: boolean,
 		options: string[] = [],
 	): string[] {
-		return getFrameworkAdapter('deno').buildArgs(
+		return this.buildFrameworkArgs(
+			'deno',
 			filePath,
 			testName,
 			withQuotes,
 			options,
-			'',
-			Settings.getDenoRunOptions(),
+		);
+	}
+
+	public buildPlaywrightArgs(
+		filePath: string,
+		testName: string | undefined,
+		withQuotes: boolean,
+		options: string[] = [],
+	): string[] {
+		return this.buildFrameworkArgs(
+			'playwright',
+			filePath,
+			testName,
+			withQuotes,
+			options,
 		);
 	}
 
@@ -513,14 +493,12 @@ export class TestRunnerConfig {
 		withQuotes: boolean,
 		options: string[] = [],
 	): string[] {
-		const configPath = this.getRstestConfigPath(filePath);
-		return getFrameworkAdapter('rstest').buildArgs(
+		return this.buildFrameworkArgs(
+			'rstest',
 			filePath,
 			testName,
 			withQuotes,
 			options,
-			configPath,
-			Settings.getRstestRunOptions(),
 		);
 	}
 
