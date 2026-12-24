@@ -105,8 +105,8 @@ limit, or reduce the output (`--silent`, fewer `console.log`).
 Yes. Jest Runner does not watch or run anything in the background. Disable `jestrunner.enableCodeLens` or
 `jestrunner.enableTestExplorer` if two sets of buttons bother you.
 
-**Why are the commands called "Run Jest" for Vitest and the others?**
-History: the extension started as a Jest runner. The command IDs are kept so existing keybindings keep working.
+**Why do the command IDs say `runJest` for Vitest and the others?**
+History: the extension started as a Jest runner. The IDs are kept so existing keybindings keep working.
 Each command runs the framework of the current file.
 
 **Does the extension execute my config files?**
@@ -117,7 +117,7 @@ Yes. The extension runs where your files are (the remote side), so detection and
 same file system and binaries as your terminal.
 
 **How do I run all tests of the project?**
-Right-click the root folder in the explorer and choose **Run Jest on Path**, or use the run button at the top
+Right-click the root folder in the explorer and choose **Run Tests on Path**, or use the run button at the top
 of the Test Explorer.
 
 **Where are the reporter files written?**

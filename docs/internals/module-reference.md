@@ -12,7 +12,7 @@ once.
 | `testRunner.ts` | Terminal path: run / debug the current test, file or path, run the previous command; finds the test at the cursor; builds the shell command | `TestRunner` | `extension.ts` |
 | `testRunnerConfig.ts` | Facade over settings and detection: executable per framework, working directory, config path, argument building, debug configuration, variable resolution | `TestRunnerConfig` | `extension.ts`, `TestController.ts`, `TestRunExecutor`, `DebugHandler`, `TestArgumentBuilder`, `DebugConfigurationProvider` |
 | `frameworkAdapters.ts` | Pure argument builders per framework for one file and one test name; the Vitest name pattern; the unquoted batch name filter | `getFrameworkAdapter`, `buildTestNameFilter` | `testRunnerConfig.ts`, `TestArgumentBuilder` |
-| `TerminalManager.ts` | The reused `jest` / `vitest` terminal; recreates it when cwd or env change | `TerminalManager` | `testRunner.ts` |
+| `TerminalManager.ts` | The reused terminals, one per framework, cwd and env; leaves those with a running watch alone | `TerminalManager` | `testRunner.ts` |
 | `TestRunnerCodeLensProvider.ts` | CodeLens per test node and option; groups `each` rows into a quick-pick menu; caches the last good result per file | `TestRunnerCodeLensProvider` | `extension.ts` |
 | `util.ts` | `CodeLensOption` type and validation | `validateCodeLensOptions`, `CodeLensOption`, `pushMany` | `config/Settings.ts`, `TestRunnerCodeLensProvider.ts` |
 
