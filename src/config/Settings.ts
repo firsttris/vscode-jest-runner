@@ -1,5 +1,4 @@
 import * as vscode from 'vscode';
-import type { TestFrameworkName } from '../testDetection/frameworkDefinitions';
 import { type CodeLensOption, validateCodeLensOptions } from '../util';
 
 function getConfig<T>(key: string): T | undefined;
@@ -138,26 +137,3 @@ export const getCodeLensOptions = (): CodeLensOption[] => {
 
 export const getDefaultTestPatterns = (): string[] | undefined =>
 	getConfig<string[]>('jestrunner.defaultTestPatterns');
-
-// === Computed Settings ===
-
-export const getDebugOptionsForFramework = (
-	framework: TestFrameworkName,
-): Partial<vscode.DebugConfiguration> => {
-	switch (framework) {
-		case 'vitest':
-			return getVitestDebugOptions();
-		case 'node-test':
-			return getNodeTestDebugOptions();
-		case 'bun':
-			return getBunDebugOptions();
-		case 'deno':
-			return getDenoDebugOptions();
-		case 'playwright':
-			return getPlaywrightDebugOptions();
-		case 'rstest':
-			return getRstestDebugOptions();
-		default:
-			return getJestDebugOptions();
-	}
-};

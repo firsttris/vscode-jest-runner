@@ -14,7 +14,7 @@ import {
 	resolveTestNameStringInterpolation,
 } from './utils/TestNameUtils';
 
-type BuildArgsFn = (
+export type BuildArgsFn = (
 	filePath: string,
 	testName: string | undefined,
 	withQuotes: boolean,
@@ -69,7 +69,7 @@ const normalizeVitestOptions = (
 ): string[] =>
 	hasWatchMode ? options.filter((option) => option !== 'run') : options;
 
-const buildJestArgs: BuildArgsFn = (
+export const buildJestArgs: BuildArgsFn = (
 	filePath,
 	testName,
 	withQuotes,
@@ -92,7 +92,7 @@ const buildJestArgs: BuildArgsFn = (
 	return appendUniqueArgs(args, options, runOptions);
 };
 
-const buildVitestArgs: BuildArgsFn = (
+export const buildVitestArgs: BuildArgsFn = (
 	filePath,
 	testName,
 	withQuotes,
@@ -127,7 +127,7 @@ const buildVitestArgs: BuildArgsFn = (
 	return appendUniqueArgs(maybeRunArgs, allOptions);
 };
 
-const buildNodeTestArgs: BuildArgsFn = (
+export const buildNodeTestArgs: BuildArgsFn = (
 	filePath,
 	testName,
 	withQuotes,
@@ -185,7 +185,7 @@ const buildNodeTestArgs: BuildArgsFn = (
 	return [...withCoverage, q(toRunnerPath(filePath))];
 };
 
-const buildBunArgs: BuildArgsFn = (
+export const buildBunArgs: BuildArgsFn = (
 	filePath,
 	testName,
 	withQuotes,
@@ -222,7 +222,7 @@ const buildBunArgs: BuildArgsFn = (
 export const toDenoRegexFilter = (pattern: string): string =>
 	`/${pattern.replace(/\\([<>])/g, '$1')}/`;
 
-const buildDenoArgs: BuildArgsFn = (
+export const buildDenoArgs: BuildArgsFn = (
 	filePath,
 	testName,
 	withQuotes,
@@ -255,7 +255,7 @@ const buildDenoArgs: BuildArgsFn = (
 	return [...finalArgs, q(toRunnerPath(filePath))];
 };
 
-const buildPlaywrightArgs: BuildArgsFn = (
+export const buildPlaywrightArgs: BuildArgsFn = (
 	filePath,
 	testName,
 	withQuotes,
@@ -277,7 +277,7 @@ const buildPlaywrightArgs: BuildArgsFn = (
 	];
 };
 
-const buildRstestArgs: BuildArgsFn = (
+export const buildRstestArgs: BuildArgsFn = (
 	filePath,
 	testName,
 	withQuotes,
@@ -301,17 +301,3 @@ const buildRstestArgs: BuildArgsFn = (
 
 	return appendUniqueArgs(args, options, runOptions);
 };
-
-const adapters: Record<TestFrameworkName, BuildArgsFn> = {
-	jest: buildJestArgs,
-	vitest: buildVitestArgs,
-	'node-test': buildNodeTestArgs,
-	bun: buildBunArgs,
-	deno: buildDenoArgs,
-	playwright: buildPlaywrightArgs,
-	rstest: buildRstestArgs,
-};
-
-export const getFrameworkAdapter = (framework: TestFrameworkName) => ({
-	buildArgs: adapters[framework],
-});

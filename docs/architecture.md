@@ -211,6 +211,7 @@ src/
 ├── extension.ts                  activation, commands, context keys, Test Explorer lifecycle
 ├── testRunner.ts                 terminal path orchestrator (run / debug / previous)
 ├── testRunnerConfig.ts           commands, cwd, config paths, arg building facade
+├── frameworks.ts                 one definition per framework: command, config, options, arguments
 ├── frameworkAdapters.ts          per-framework CLI argument builders (single file)
 ├── TerminalManager.ts            the reused terminal
 ├── TestRunnerCodeLensProvider.ts CodeLens actions incl. each-menus

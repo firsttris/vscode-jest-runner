@@ -1,4 +1,4 @@
-import { getFrameworkAdapter } from '../frameworkAdapters';
+import { getFramework } from '../frameworks';
 
 describe('Bun Coverage Configuration', () => {
 	it('should add --coverage and --coverage-reporter=lcov when coverage is requested', () => {
@@ -7,7 +7,7 @@ describe('Bun Coverage Configuration', () => {
 		// Wait, frameworkAdapters implementation for Bun checks options.includes('--coverage').
 
 		// Test direct adapter usage
-		const adapter = getFrameworkAdapter('bun');
+		const adapter = getFramework('bun');
 		const args = adapter.buildArgs(
 			'/path/to/test.ts',
 			'test name',
@@ -34,7 +34,7 @@ describe('Bun Coverage Configuration', () => {
 	});
 
 	it('should not add coverage flags if not requested', () => {
-		const adapter = getFrameworkAdapter('bun');
+		const adapter = getFramework('bun');
 		const args = adapter.buildArgs(
 			'/path/to/test.ts',
 			'test name',

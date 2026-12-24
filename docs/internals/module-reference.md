@@ -11,7 +11,8 @@ once.
 | `extension.ts` | Activation: creates `TestRunnerConfig`, `TestRunner`, `TestRunnerCodeLensProvider`; registers all `extension.*` commands wrapped in error handling; maintains the `jestrunner.isTestFile` context key; creates and disposes `JestTestController` on the `enableTestExplorer` setting; clears caches on setting changes | `activate`, `deactivate` | VS Code |
 | `testRunner.ts` | Terminal path: run / debug the current test, file or path, run the previous command; finds the test at the cursor; builds the shell command | `TestRunner` | `extension.ts` |
 | `testRunnerConfig.ts` | Facade over settings and detection: executable per framework, working directory, config path, argument building, debug configuration, variable resolution | `TestRunnerConfig` | `extension.ts`, `TestController.ts`, `TestRunExecutor`, `DebugHandler`, `TestArgumentBuilder`, `DebugConfigurationProvider` |
-| `frameworkAdapters.ts` | Pure argument builders per framework for one file and one test name; the Vitest name pattern; the unquoted batch name filter | `getFrameworkAdapter`, `buildTestNameFilter` | `testRunnerConfig.ts`, `TestArgumentBuilder` |
+| `frameworks.ts` | One definition per framework: command, config path, run and debug options, argument builder | `getFramework` | `testRunnerConfig.ts`, `DebugConfigurationProvider.ts` |
+| `frameworkAdapters.ts` | Pure argument builders per framework for one file and one test name; the Vitest name pattern; the unquoted batch name filter | `buildJestArgs`, `buildVitestArgs`, ..., `buildTestNameFilter` | `frameworks.ts`, `TestArgumentBuilder` |
 | `TerminalManager.ts` | The reused `jest` / `vitest` terminal; recreates it when cwd or env change | `TerminalManager` | `testRunner.ts` |
 | `TestRunnerCodeLensProvider.ts` | CodeLens per test node and option; groups `each` rows into a quick-pick menu; caches the last good result per file | `TestRunnerCodeLensProvider` | `extension.ts` |
 | `util.ts` | `CodeLensOption` type and validation | `validateCodeLensOptions`, `CodeLensOption`, `pushMany` | `config/Settings.ts`, `TestRunnerCodeLensProvider.ts` |
@@ -53,7 +54,7 @@ once.
 | `testDetection/configParsers/cypressParser.ts` | `specPattern`, to exclude Cypress specs | `getCypressSpecPattern` | `testFileDetection.ts` |
 | `ConfigResolver.ts` | `jestrunner.configPath` / `vitestConfigPath` resolution incl. glob mappings and nearest-config search; cached per directory | `resolveConfigPath`, `findConfigPath` | `testRunnerConfig.ts` |
 | `cache/CacheManager.ts` | Directory-framework, file-framework and config-path caches with targeted invalidation | `cacheManager`, `CacheManager` | detection, `ConfigResolver.ts`, `TestController.ts`, `TestFileWatcher` |
-| `config/Settings.ts` | Typed getters for every `jestrunner.*` setting, with array validation and per-framework lookups | `getJestCommand`, `getVitestRunOptions`, `getRunOptionsForFramework`, `getDebugOptionsForFramework`, ... | `testRunnerConfig.ts`, `DebugConfigurationProvider.ts`, `TestConfigWatcher`, `configParsing.ts`, `testDiscovery.ts`, `frameworkDetection.ts` |
+| `config/Settings.ts` | Typed getters for every `jestrunner.*` setting, with array validation | `getJestCommand`, `getVitestRunOptions`, ... | `frameworks.ts`, `testRunnerConfig.ts`, `DebugConfigurationProvider.ts`, `TestConfigWatcher`, `configParsing.ts`, `testDiscovery.ts`, `frameworkDetection.ts` |
 
 ## Parsing test files and runner output
 
