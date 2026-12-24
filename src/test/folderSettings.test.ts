@@ -337,6 +337,7 @@ it('leaves only settings of the window itself at window scope', () => {
 		'jestrunner.enableTestExplorer',
 		'jestrunner.maxBufferSize',
 		'jestrunner.preserveEditorFocus',
+		'jestrunner.testExplorerGrouping',
 	]);
 });
 

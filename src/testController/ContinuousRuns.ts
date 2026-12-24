@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { collectTestsByFile } from '../execution/TestCollector';
 import { testFileCache } from '../testDetection/testFileCache';
+import { isUnparsedFile, parseUnparsedFiles } from '../testDiscovery';
 import { logError } from '../utils/Logger';
 
 /** Long enough for "Save All" and for the tree to parse a saved test file. */
@@ -50,6 +51,11 @@ export class ContinuousRuns implements vscode.Disposable {
 		// Parsing a file replaces its test items, so only their ids are kept.
 		const include = request.include?.map((item) => item.id);
 		const exclude = (request.exclude ?? []).map((item) => item.id);
+		const watchedFiles = new Set(
+			[...(request.include ?? []), ...(request.exclude ?? [])].map(
+				(item) => item.uri?.fsPath,
+			),
+		);
 		let saved = new Map<string, vscode.Uri>();
 		let timer: NodeJS.Timeout | undefined;
 
@@ -60,6 +66,11 @@ export class ContinuousRuns implements vscode.Disposable {
 			saved = new Map();
 
 			await this.ensureTestsDiscovered();
+			// A new discovery drops the items of the tests until they are needed.
+			await parseUnparsedFiles(
+				this.findUnparsedFiles(watchedFiles),
+				this.testController,
+			);
 			const selection = this.select(files, include, exclude);
 			if (!selection || token.isCancellationRequested) return;
 			await this.runTests(
@@ -131,6 +142,18 @@ export class ContinuousRuns implements vscode.Disposable {
 		const items: vscode.TestItem[] = [];
 		this.testController.items.forEach((item) => void items.push(item));
 		return items;
+	}
+
+	private findUnparsedFiles(
+		filePaths: ReadonlySet<string | undefined>,
+	): vscode.TestItem[] {
+		const files: vscode.TestItem[] = [];
+		const visit = (item: vscode.TestItem) => {
+			if (!isUnparsedFile(item)) item.children.forEach(visit);
+			else if (filePaths.has(item.uri?.fsPath)) files.push(item);
+		};
+		this.testController.items.forEach(visit);
+		return files;
 	}
 
 	private findItems(ids: string[]): vscode.TestItem[] {

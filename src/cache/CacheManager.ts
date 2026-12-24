@@ -51,6 +51,19 @@ export class CacheManager {
 		return this.parsedConfigCache.get(key) as T;
 	}
 
+	private directoryLookupCache = new Map<string, unknown>();
+
+	/**
+	 * What the config files in and above a directory say, shared by all files
+	 * below it. Dropped as a whole when any config changes or is created.
+	 */
+	public getDirectoryLookup<T>(key: string, lookUp: () => T): T {
+		if (!this.directoryLookupCache.has(key)) {
+			this.directoryLookupCache.set(key, lookUp());
+		}
+		return this.directoryLookupCache.get(key) as T;
+	}
+
 	public getImportedFrameworks(
 		filePath: string,
 	): ReadonlySet<string> | undefined {
@@ -91,6 +104,7 @@ export class CacheManager {
 		this.configPathCache.clear();
 		this.importedFrameworksCache.clear();
 		this.parsedConfigCache.clear();
+		this.directoryLookupCache.clear();
 	}
 
 	public invalidate(key: string): void {

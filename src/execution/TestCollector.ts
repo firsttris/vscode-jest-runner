@@ -1,4 +1,5 @@
 import type * as vscode from 'vscode';
+import { getSuiteItemsOfFile } from '../testTree';
 
 export function collectTestsByFile(
 	request: vscode.TestRunRequest,
@@ -43,11 +44,16 @@ export function isPartiallySelected(
 	if (!tests || tests.length === 0) return false;
 
 	const fileItem = findFileItem(testController, filePath, tests[0]);
-	if (!fileItem) return false;
+	const items = fileItem
+		? [fileItem]
+		: getSuiteItemsOfFile(testController, filePath);
 
 	// tests holds leaf tests, so compare against the file's leaves,
 	// not its top-level children (which may be describe blocks).
-	return tests.length < countLeafTests(fileItem);
+	return (
+		tests.length <
+		items.reduce((count, item) => count + countLeafTests(item), 0)
+	);
 }
 
 function findFileItem(

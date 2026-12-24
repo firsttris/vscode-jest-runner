@@ -1,6 +1,10 @@
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { ContinuousRuns } from '../testController/ContinuousRuns';
 import { testFileCache } from '../testDetection/testFileCache';
+import { parseTestsInFile } from '../testDiscovery';
 import {
 	CancellationTokenSource,
 	TestController,
@@ -110,6 +114,27 @@ describe('ContinuousRuns', () => {
 		save('/ws2/src/util.ts');
 		await settle();
 		expect(requestedIds()).toEqual([[other]]);
+	});
+
+	it('still finds a watched test when a new discovery left its file unparsed', async () => {
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'jest-runner-watch-'));
+		const file = path.join(dir, 'd.test.ts');
+		fs.writeFileSync(file, "\nit('one', () => {});\nit('two', () => {});\n");
+		const addUnparsed = () => {
+			const item = new TestItem(file, file, Uri.file(file) as any);
+			item.canResolveChildren = true;
+			controller.items.add(item);
+			return item;
+		};
+		parseTestsInFile(file, addUnparsed() as any, controller as any);
+		start([test(file, 'one')]);
+
+		addUnparsed();
+		save(path.join(dir, 'util.ts'));
+		await settle();
+		fs.rmSync(dir, { recursive: true });
+
+		expect(requestedIds()).toEqual([[test(file, 'one').id]]);
 	});
 
 	it.each([

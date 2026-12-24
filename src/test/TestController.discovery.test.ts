@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import * as testDiscovery from '../testDiscovery';
+import * as testTree from '../testTree';
 import {
 	setupTestController,
 	type TestControllerSetup,
@@ -16,15 +16,13 @@ describe('JestTestController - discovery', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
 		setup = setupTestController();
-		discoverTests = jest
-			.spyOn(testDiscovery, 'discoverTests')
-			.mockImplementation(
-				() =>
-					new Promise<void>((resolve, reject) => {
-						finishDiscovery = resolve;
-						failDiscovery = reject;
-					}),
-			);
+		discoverTests = jest.spyOn(testTree, 'discoverTests').mockImplementation(
+			() =>
+				new Promise<void>((resolve, reject) => {
+					finishDiscovery = resolve;
+					failDiscovery = reject;
+				}),
+		);
 	});
 
 	afterEach(() => {

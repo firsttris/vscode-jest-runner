@@ -145,6 +145,20 @@ export const isPreserveEditorFocus = (): boolean =>
 export const getProjectPath = (filePath: FilePath): string | undefined =>
 	getConfig<string>(filePath, 'jestrunner.projectPath');
 
+/** Directories to search for tests; empty when not configured. */
+export const getTestSearchDirectories = (filePath: FilePath): string[] => {
+	const directories = getConfig<unknown>(
+		filePath,
+		'jestrunner.testSearchDirectories',
+	);
+	return Array.isArray(directories)
+		? directories.filter((dir) => typeof dir === 'string' && dir !== '')
+		: [];
+};
+
+export const getTestExplorerGrouping = (): 'folder' | 'suite' =>
+	getConfig(undefined, 'jestrunner.testExplorerGrouping', 'folder');
+
 export const isChangeDirectoryToWorkspaceRoot = (filePath: FilePath): boolean =>
 	getConfig(filePath, 'jestrunner.changeDirectoryToWorkspaceRoot', true);
 

@@ -3,7 +3,7 @@ import { DetailedFileCoverage } from '../coverageProvider';
 import * as parser from '../parser';
 import { JestTestController } from '../TestController';
 import { TestRunExecutor } from '../testController/TestRunExecutor';
-import * as testDiscovery from '../testDiscovery';
+import * as testTree from '../testTree';
 import {
 	setupTestController,
 	type TestControllerSetup,
@@ -297,7 +297,7 @@ describe('JestTestController - refresh scheduling', () => {
 		setup = setupTestController();
 		pendingDiscoveries = [];
 		jest
-			.spyOn(testDiscovery, 'discoverTests')
+			.spyOn(testTree, 'discoverTests')
 			.mockImplementation(
 				() => new Promise<void>((resolve) => pendingDiscoveries.push(resolve)),
 			);
@@ -432,6 +432,9 @@ describe('JestTestController - test discovery', () => {
 		const mockTestController = mockResults[mockResults.length - 1].value;
 
 		await mockTestController.resolveHandler();
+		await mockTestController.resolveHandler(
+			mockTestController.items.get('/workspace/error.test.ts'),
+		);
 
 		expect(logErrorSpy).toHaveBeenCalledWith(
 			expect.stringContaining('Error parsing tests in'),

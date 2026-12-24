@@ -22,7 +22,8 @@ once.
 | File | Responsibility | Key exports | Used by |
 |---|---|---|---|
 | `TestController.ts` | Creates the `vscode.TestController`, the four run profiles, the file watcher; serializes full discoveries | `JestTestController` | `extension.ts` |
-| `testDiscovery.ts` | Workspace scan for test files; folder / file / test item creation; parsing a file into items | `discoverTests`, `findTestFiles`, `getOrCreateFileTestItem`, `getOrCreateFolderTestItem`, `findFileTestItem`, `findFolderTestItem`, `parseTestsInFile`, `processTestNodes` | `TestController.ts`, `TestFileWatcher` |
+| `testDiscovery.ts` | Workspace scan for test files; folder / file / test item creation; parsing a file into items | `findTestFiles`, `getOrCreateFileTestItem`, `getOrCreateFolderTestItem`, `findFileTestItem`, `findFolderTestItem`, `parseTestsInFile`, `parseUnparsedFiles`, `processTestNodes` | `testTree.ts`, `TestController.ts` |
+| `testTree.ts` | Where the tests of a file are in the tree, grouped by folder or by suite | `discoverTests`, `getTestTree`, `clearTestTree`, `getSuiteItemsOfFile` | `TestController.ts`, `TestFileWatcher`, `TestCollector.ts` |
 | `testController/TestRunExecutor.ts` | Run and Coverage handlers: grouping into run contexts, Windows command length handling, JUnit file pickup, Deno coverage conversion, coverage processing | `TestRunExecutor` | `TestController.ts` |
 | `testController/ContinuousRuns.ts` | Continuous runs: repeats a request's tests when files are saved, one run at a time | `ContinuousRuns` | `TestController.ts` |
 | `testController/DebugHandler.ts` | Debug profile: finds the first leaf and starts a debug session | `DebugHandler` | `TestController.ts` |

@@ -168,6 +168,18 @@ describe('TestConfigWatcher', () => {
 			);
 		});
 
+		it('should watch the custom playwright config', () => {
+			(Settings.getPlaywrightConfigPath as jest.Mock).mockReturnValueOnce(
+				'e2e/pw.config.ts',
+			);
+
+			new TestConfigWatcher();
+
+			expect(vscode.workspace.createFileSystemWatcher).toHaveBeenCalledWith(
+				path.resolve('/workspace', 'e2e/pw.config.ts'),
+			);
+		});
+
 		it('should refresh custom watchers on config change', () => {
 			(Settings.getJestConfigPath as jest.Mock).mockReturnValue(
 				'old.config.js',

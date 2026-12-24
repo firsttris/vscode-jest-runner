@@ -172,53 +172,52 @@ export function isFrameworkUsedIn(
 	}
 }
 
-export function detectTestFramework(
-	directoryPath: string,
-	filePath?: string,
+/** The framework whose test module `filePath` imports. */
+export function getImportedFramework(
+	filePath: string,
 ): TestFrameworkName | undefined {
-	if (filePath) {
-		if (isNodeTestFile(filePath)) {
-			return 'node-test';
-		}
-		if (isBunTestFile(filePath)) {
-			return 'bun';
-		}
-		if (isDenoTestFile(filePath)) {
-			return 'deno';
-		}
-		if (isPlaywrightTestFile(filePath)) {
-			return 'playwright';
-		}
-		if (isRstestTestFile(filePath)) {
-			return 'rstest';
-		}
-	}
+	return IMPORT_PATTERNS.map(([framework]) => framework).find((framework) =>
+		hasFrameworkImport(filePath, framework),
+	);
+}
 
-	const jestConfigPath = getConfigPath(directoryPath, 'jest');
-	const vitestConfigPath = getConfigPath(directoryPath, 'vitest');
-	const rstestConfigPath = getConfigPath(directoryPath, 'rstest');
+interface DirectoryFramework {
+	/** Jest when the directory has both a Jest and a Vitest config. */
+	framework?: TestFrameworkName;
+	jestConfigPath?: string;
+	vitestConfigPath?: string;
+}
 
-	if (jestConfigPath && vitestConfigPath && filePath) {
-		const frameworkByPattern = detectFrameworkByPatternMatch(
-			directoryPath,
-			filePath,
+/** What `directoryPath` itself says, without looking at a test file. */
+export const getDirectoryFramework = (
+	directoryPath: string,
+): DirectoryFramework =>
+	cacheManager.getDirectoryLookup(`framework:${directoryPath}`, () => {
+		const jestConfigPath = getConfigPath(directoryPath, 'jest');
+		const vitestConfigPath = getConfigPath(directoryPath, 'vitest');
+		return {
+			framework: findDirectoryFramework(
+				directoryPath,
+				jestConfigPath,
+				vitestConfigPath,
+			),
 			jestConfigPath,
 			vitestConfigPath,
-		);
-		if (frameworkByPattern) {
-			return frameworkByPattern;
-		}
-	}
+		};
+	});
 
-	// Without a pattern that decides, Jest wins over Vitest.
+function findDirectoryFramework(
+	directoryPath: string,
+	jestConfigPath: string | undefined,
+	vitestConfigPath: string | undefined,
+): TestFrameworkName | undefined {
 	if (jestConfigPath) {
 		return 'jest';
 	}
 	if (vitestConfigPath) {
 		return 'vitest';
 	}
-
-	if (rstestConfigPath) {
+	if (getConfigPath(directoryPath, 'rstest')) {
 		return 'rstest';
 	}
 
@@ -249,6 +248,33 @@ export function detectTestFramework(
 	}
 
 	return undefined;
+}
+
+export function detectTestFramework(
+	directoryPath: string,
+	filePath?: string,
+): TestFrameworkName | undefined {
+	const importedFramework = filePath && getImportedFramework(filePath);
+	if (importedFramework) {
+		return importedFramework;
+	}
+
+	const { framework, jestConfigPath, vitestConfigPath } =
+		getDirectoryFramework(directoryPath);
+
+	// Without a pattern that decides, Jest wins over Vitest.
+	return (
+		(jestConfigPath &&
+			vitestConfigPath &&
+			filePath &&
+			detectFrameworkByPatternMatch(
+				directoryPath,
+				filePath,
+				jestConfigPath,
+				vitestConfigPath,
+			)) ||
+		framework
+	);
 }
 
 export const getParentDirectories = (

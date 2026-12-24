@@ -58,6 +58,7 @@ export class TestConfigWatcher {
 			for (const config of [
 				Settings.getJestConfigPath(folderPath),
 				Settings.getVitestConfigPath(folderPath),
+				Settings.getPlaywrightConfigPath(folderPath),
 			]) {
 				const configPaths =
 					typeof config === 'object' ? Object.values(config ?? {}) : [config];
