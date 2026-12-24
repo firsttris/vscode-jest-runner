@@ -150,6 +150,6 @@ Terminal runs (CodeLens, context menu, commands) show the full output of the tes
 `jest` or `vitest`. The terminal is reused as long as the framework, working directory and environment stay the
 same. With `"jestrunner.preserveEditorFocus": true` the terminal opens without stealing focus.
 
-Test Explorer runs show the runner output in the **Test Results** panel. Diagnostics from Jest Runner itself,
+Test Explorer runs show the runner output, `console.log` included, live in the **Test Results** panel. Diagnostics from Jest Runner itself,
 such as which config was parsed or which command was started, go to the **Jest Runner** output channel; set
 `"jestrunner.enableDebugLogs": true` for the verbose version.

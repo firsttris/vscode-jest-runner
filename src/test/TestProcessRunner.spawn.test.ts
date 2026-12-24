@@ -118,7 +118,10 @@ describe('TestProcessRunner spawn behavior', () => {
 			structuredResultsProcessed: false,
 		});
 		expect(result?.output).not.toContain('\r\r\n');
-		expect(run.appendOutput).not.toHaveBeenCalled();
+		const shown = (run.appendOutput as jest.Mock).mock.calls
+			.map(([text]) => text)
+			.join('');
+		expect(shown).toBe('{"testResults":[]}\r\nwarn\r\n');
 	});
 
 	it('should parse command/env and use non-shell spawn in executeTestCommandFast', async () => {

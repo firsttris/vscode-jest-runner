@@ -1,6 +1,9 @@
 import { type ChildProcess, spawn } from 'node:child_process';
 import * as vscode from 'vscode';
-import { extractStructuredMessages } from '../reporting/structuredOutput';
+import {
+	detectPrintedReports,
+	RunnerOutputStream,
+} from '../reporting/runnerOutput';
 import { processTestResultsFromParsed } from '../testResultProcessor';
 import type { JestResults } from '../testResultTypes';
 import { logDebug, logInfo } from '../utils/Logger';
@@ -122,6 +125,10 @@ function killProcessTree(child: ChildProcess): void {
 	taskkill.on('error', () => child.kill());
 }
 
+const showOutput = (run: vscode.TestRun, text: string): void => {
+	if (text) run.appendOutput(text);
+};
+
 export function executeTestCommandFast(
 	command: string,
 	args: string[],
@@ -145,6 +152,8 @@ export function executeTestCommandFast(
 		let stderr = '';
 		let cancellationListener: vscode.Disposable | undefined;
 		let settled = false;
+		const stdoutStream = new RunnerOutputStream();
+		const stderrStream = new RunnerOutputStream();
 
 		// 'error', 'close' and cancellation can all fire for the same process;
 		// only the first one may report a result.
@@ -152,18 +161,20 @@ export function executeTestCommandFast(
 			if (settled) return;
 			settled = true;
 			cancellationListener?.dispose();
+			showOutput(run, stdoutStream.flush());
+			showOutput(run, stderrStream.flush());
 			report();
 			resolve();
 		};
 
 		jestProcess.stdout?.on('data', (chunk: string) => {
 			stdout += chunk;
-			run.appendOutput(chunk.replace(/\n/g, '\r\n'));
+			if (!settled) showOutput(run, stdoutStream.push(chunk).text);
 		});
 
 		jestProcess.stderr?.on('data', (chunk: string) => {
 			stderr += chunk;
-			run.appendOutput(chunk.replace(/\n/g, '\r\n'));
+			if (!settled) showOutput(run, stderrStream.push(chunk).text);
 		});
 
 		jestProcess.on('error', (error) => {
@@ -233,7 +244,12 @@ export function executeTestCommand(
 
 		let stdout = '';
 		let stderr = '';
-		let parseBuffer = '';
+		const reports = detectPrintedReports(args);
+		const stdoutStream = new RunnerOutputStream<JestResults>(
+			sessionId,
+			reports,
+		);
+		const stderrStream = new RunnerOutputStream(sessionId, reports);
 		let lastStructured: JestResults | undefined;
 		let cancellationListener: vscode.Disposable | undefined;
 		let settled = false;
@@ -244,6 +260,8 @@ export function executeTestCommand(
 			if (settled) return;
 			settled = true;
 			cancellationListener?.dispose();
+			showOutput(run, stdoutStream.flush());
+			showOutput(run, stderrStream.flush());
 			report?.();
 			resolve(result);
 		};
@@ -277,13 +295,9 @@ export function executeTestCommand(
 			}
 
 			stdout += chunk;
-			parseBuffer += chunk;
 
-			const { messages, remaining } = extractStructuredMessages<JestResults>(
-				parseBuffer,
-				sessionId,
-			);
-			parseBuffer = remaining;
+			const { messages, text } = stdoutStream.push(chunk);
+			showOutput(run, text);
 
 			messages.forEach((msg) => {
 				if (msg.type === 'results') {
@@ -305,6 +319,7 @@ export function executeTestCommand(
 				return;
 			}
 			stderr += chunk;
+			showOutput(run, stderrStream.push(chunk).text);
 		});
 
 		jestProcess.on('error', (error) => {

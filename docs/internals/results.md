@@ -50,6 +50,9 @@ suite with a `testExecError` as failed; the Vitest reporter walks the task tree 
 `errors`; the Node reporter extracts `Expected` / `Received` from assertion errors) and then **emits one
 framed message** to stdout.
 
+The Node reporter also prints a line per finished test and what the tests log, because Node hands both to the
+reporters instead of printing them. It does so only in Test Explorer runs (`JSTR_SESSION_ID` is set).
+
 On Windows the Node reporter path is passed as a `file://` URL, because `--test-reporter` takes a module
 specifier.
 

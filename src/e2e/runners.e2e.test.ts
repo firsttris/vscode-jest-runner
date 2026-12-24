@@ -150,6 +150,16 @@ describe('b', () => {
 it(\`is \${dynamic}\`, ran('dynamic'));
 `,
 	);
+	for (const [project, header] of [
+		['jest-project', ''],
+		['vitest-project', "import { it } from 'vitest';\n"],
+	]) {
+		write(
+			`${project}/logs.test.js`,
+			`${header}it('logs', () => { console.log('HELLO from the test'); });\n`,
+		);
+	}
+
 	// The same workspace opened through a symlink (as /var on macOS, which
 	// links to /private/var), while runners report the resolved paths.
 	linkedRoot = path.join(path.dirname(root), 'linked workspace');
@@ -262,6 +272,7 @@ const runTests = async (
 		failedInFiles: inFiles(run.failed),
 		skipped: labels(run.skipped),
 		messages: run.failed.mock.calls.map(([, message]) => message.message),
+		output: run.appendOutput.mock.calls.map(([text]) => text).join(''),
 	};
 };
 
@@ -332,6 +343,24 @@ describe.each([
 			});
 		},
 	);
+});
+
+describe.each([
+	['jest', 'jest-project/logs.test.js', 'HELLO from the test'],
+	['vitest', 'vitest-project/logs.test.js', 'HELLO from the test'],
+	['node:test', 'node-project/names.test.mjs', 'log of a works'],
+])('Test Explorer output of %s', (_framework, file, expected) => {
+	it('shows the output without the reports meant for parsing', async () => {
+		const controller = new TestController('e2e', 'e2e');
+		const { output } = await runTests(controller, [discover(controller, file)]);
+
+		withLogs(() => {
+			expect(output).toContain(expected);
+			expect(output).not.toContain('@@JTR');
+			expect(output).not.toContain('"numTotalTests"');
+			expect(output).not.toMatch(/[^\r]\n/);
+		});
+	});
 });
 
 describe('Test Explorer runs of node:test', () => {

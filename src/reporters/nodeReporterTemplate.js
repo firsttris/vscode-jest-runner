@@ -67,6 +67,25 @@ function extractErrorMessage(details) {
 	return parts.length > 0 ? parts.join('\n') : undefined;
 }
 
+// Output of a Test Explorer run: what the tests print (Node hands it to the
+// reporters instead of printing it) and a line per finished test.
+function toOutput(event) {
+	const data = event?.data;
+	switch (event?.type) {
+		case 'test:stdout':
+		case 'test:stderr':
+			return data?.message;
+		case 'test:pass':
+		case 'test:fail': {
+			const skipped = data?.skip !== undefined || data?.todo !== undefined;
+			const mark = skipped ? '-' : event.type === 'test:pass' ? '✔' : '✖';
+			return `${'  '.repeat(data?.nesting || 0)}${mark} ${data?.name}\n`;
+		}
+		default:
+			return undefined;
+	}
+}
+
 export default async function* (source) {
 	const assertions = [];
 	const files = new Map();
@@ -130,6 +149,10 @@ export default async function* (source) {
 	};
 
 	for await (const event of source) {
+		if (process.env.JSTR_SESSION_ID) {
+			const text = toOutput(event);
+			if (text) yield text;
+		}
 		try {
 			if (
 				['test:pass', 'test:fail', 'test:skip', 'test:todo'].includes(

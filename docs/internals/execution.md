@@ -151,7 +151,10 @@ reporter (Node.js), `--coverage --coverage-reporter=lcov` (Bun) or `--coverage=c
 - stdout is decoded as a UTF-8 stream and scanned incrementally for structured reporter blocks
   (`extractStructuredMessages`); each complete `results` block is applied immediately with
   `processTestResultsFromParsed`.
-- stderr is collected; both are capped at `jestrunner.maxBufferSize` MB, beyond which the process is killed
+- Everything else goes to the **Test Results** panel as it arrives. `RunnerOutputStream`
+  (`reporting/runnerOutput.ts`) leaves out the structured blocks and the `--json` / JUnit reports printed for
+  the fallback parsers, holds back only text that may be the start of one, and writes CRLF line ends.
+- stderr is shown the same way and collected; stdout and stderr are capped at `jestrunner.maxBufferSize` MB, beyond which the process is killed
   and all tests fail with a message.
 - Cancellation ends the whole process tree and marks the tests skipped.
 - On close: if a structured block was seen, the run is done; otherwise the combined output is returned for
