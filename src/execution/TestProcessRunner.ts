@@ -68,6 +68,8 @@ function spawnTestProcess(
 		cwd,
 		env: resolvedCommand.env,
 		shell: resolvedCommand.shell,
+		// Its own process group, so killProcessTree reaches all descendants.
+		detached: !isWindows(),
 	});
 	// Decode as a stream so multi-byte UTF-8 characters split across
 	// chunk boundaries are not garbled.
@@ -76,17 +78,45 @@ function spawnTestProcess(
 	return child;
 }
 
+/** How long a cancelled runner may take to end before it is killed. */
+const KILL_GRACE_PERIOD_MS = 3000;
+
+/** Signals the process group of `child`; false when it has ended. */
+function signalProcessGroup(pid: number, signal: NodeJS.Signals): boolean {
+	try {
+		process.kill(-pid, signal);
+		return true;
+	} catch {
+		return false;
+	}
+}
+
 /**
+ * kill() only ends the direct child, which may be a package manager or a
+ * shell that leaves the runner behind. On Linux and macOS the whole process
+ * group is asked to end, then killed if it does not.
+ *
  * On Windows, kill() only ends the direct child: cmd.exe for .cmd shims such
  * as npx, or the runner without its workers. taskkill /T ends the whole tree.
  */
 function killProcessTree(child: ChildProcess): void {
-	if (!isWindows() || child.pid === undefined) {
+	const { pid } = child;
+	if (pid === undefined) {
 		child.kill();
 		return;
 	}
 
-	const taskkill = spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], {
+	if (!isWindows()) {
+		if (signalProcessGroup(pid, 'SIGTERM')) {
+			setTimeout(
+				() => signalProcessGroup(pid, 'SIGKILL'),
+				KILL_GRACE_PERIOD_MS,
+			).unref();
+		}
+		return;
+	}
+
+	const taskkill = spawn('taskkill', ['/pid', String(pid), '/T', '/F'], {
 		windowsHide: true,
 	});
 	taskkill.on('error', () => child.kill());

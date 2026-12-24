@@ -153,7 +153,7 @@ reporter (Node.js), `--coverage --coverage-reporter=lcov` (Bun) or `--coverage=c
   `processTestResultsFromParsed`.
 - stderr is collected; both are capped at `jestrunner.maxBufferSize` MB, beyond which the process is killed
   and all tests fail with a message.
-- Cancellation kills the process (tree) and marks the tests skipped.
+- Cancellation ends the whole process tree and marks the tests skipped.
 - On close: if a structured block was seen, the run is done; otherwise the combined output is returned for
   the fallback parsers, or, with no output at all, all tests fail with `No output from test runner`.
 
@@ -167,6 +167,12 @@ Back in `TestRunExecutor.runStandardMode`: without structured results, Bun's and
 [Reporters & Result Matching](results.md)). With coverage, `processCoverageData` reads the report and calls
 `run.addCoverage` for every file (see [Coverage](coverage.md)). For Bun a stale `coverage/lcov.info` is removed
 before the run; for Deno `deno coverage coverage --lcov` converts the profile afterwards.
+
+## Ending the process tree
+
+The started process may be a package manager (`npm test --`) or a shell with the runner below it. On Linux and
+macOS it is spawned in a process group of its own (`detached`); `killProcessTree` sends the group `SIGTERM` and,
+if anything is left after three seconds, `SIGKILL`. For Windows see below.
 
 ## Windows
 

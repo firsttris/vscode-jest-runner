@@ -97,6 +97,7 @@ beforeAll(() => {
 		'jest-project/package.json',
 		JSON.stringify({
 			name: 'jest-project',
+			scripts: { test: 'jest' },
 			devDependencies: { jest: '*' },
 		}),
 	);
@@ -401,7 +402,11 @@ describe('Test Explorer runs of jest', () => {
 			});
 		});
 
-		it('kills the runner when the run is cancelled', async () => {
+		it.each([
+			['the npm shim', undefined],
+			['an npm script', 'npm test --'],
+		])('kills the runner started by %s on cancel', async (_, command) => {
+			if (command) settings['jestrunner.jestCommand'] = command;
 			const pidFile = path.join(root, 'slow.pid');
 			fs.rmSync(pidFile, { force: true });
 			const controller = new TestController('e2e', 'e2e');
