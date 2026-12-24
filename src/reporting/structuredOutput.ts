@@ -1,6 +1,6 @@
 import type { JestResults } from '../testResultTypes';
 
-const START = '@@JTR_START::';
+export const START = '@@JTR_START::';
 const END = '@@JTR_END::';
 
 export interface StructuredMessage<T = unknown> {
