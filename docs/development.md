@@ -21,7 +21,8 @@ npm ci
 | `npm run build` | Bundles `src/extension.ts` with Vite into `dist/extension.js` (CommonJS, minified, Node 18 target; `vscode` and Node built-ins external) |
 | `npm run watch` | The same in watch mode |
 | `npm test` | Unit tests in `src/test/` with Jest |
-| `npm run test:e2e` | End-to-end tests in `src/e2e/` that spawn real Jest and Vitest processes (`--runInBand`) |
+| `npm run test:e2e` | End-to-end tests in `src/e2e/` that spawn real processes of every framework |
+| `npm run test:smoke` | Smoke test in `src/e2e/smoke/` that starts a real VS Code with the built extension (needs a display) |
 | `npm run typecheck` | `tsc --noEmit` for the sources and, with `tsconfig.test.json`, for the tests |
 | `npm run lint` / `npm run lint:fix` | Biome: lint and import organization, with `--write` to fix |
 | `npm run format:fix` | Biome formatter (tabs, single quotes) |
@@ -60,11 +61,28 @@ Conventions:
 
 ### End-to-end tests (`src/e2e/`)
 
-`runners.e2e.test.ts` installs nothing extra: it uses the Jest and Vitest of this repository's
-`node_modules`, writes small test projects to a temp directory and runs them through `TestRunExecutor` and
-`TestRunner` with the real `spawn`. It covers what mocks cannot: quoting of special test names in cmd.exe,
-PowerShell and Git Bash, reporters loaded from the temp directory, result matching of real output, killing
-the process tree on cancel. CI runs it on Ubuntu, Windows and macOS.
+They write small test projects to a temp directory and run them through `TestRunExecutor` and `TestRunner` with
+the real `spawn`, which covers what mocks cannot: quoting, reporters loaded from the temp directory, result
+matching of real output, killing the process tree on cancel. CI runs them on Ubuntu, Windows and macOS.
+
+| File | What it covers |
+|---|---|
+| `runners.e2e.test.ts` | Test Explorer runs of Jest and Vitest: special test names, symlinked workspaces, cancel |
+| `terminal.e2e.test.ts` | Terminal commands for Jest and Vitest in cmd.exe, PowerShell, Git Bash, bash and zsh |
+| `nodeTest`, `bun`, `deno`, `playwright`, `rstest` `.e2e.test.ts` | The same checks for each framework, from `frameworks.ts`: detection, a whole file, one selected test, the terminal command |
+| `support.ts` | The shared workspace and helpers |
+
+Jest, Vitest, Playwright and Rstest come from this repository's `node_modules`; the Playwright tests use no page,
+so no browser is needed. `bun` and `deno` have to be on the `PATH`: locally their tests are skipped with a
+warning when they are not, in CI (`CI` is set) they fail.
+
+### Smoke test (`src/e2e/smoke/`)
+
+`npm run test:smoke` builds the extension, downloads VS Code to `.vscode-test/` and opens a small Jest project in
+it. `suite.ts` runs in the extension host and checks what the mock can only assume: the extension activates, all
+commands are registered, CodeLenses appear, and a run from the Test Explorer reaches Jest. Set `VSCODE_VERSION`
+(e.g. `1.100.0`) for another version than the latest stable one. Without a display use `xvfb-run -a npm run
+test:smoke`, as CI does on Ubuntu.
 
 ## Continuous integration
 
@@ -72,7 +90,7 @@ the process tree on cancel. CI runs it on Ubuntu, Windows and macOS.
 
 | Workflow | Trigger | What it does |
 |---|---|---|
-| `ci.yml` | push to `master`, pull requests (not drafts), called by `release.yml`; skipped for documentation-only changes | matrix Ubuntu / Windows / macOS with Node 26: `npm ci`; on Ubuntu lint, typecheck and unit tests with coverage (uploaded to Codecov on `master`); unit tests on the others; e2e tests everywhere; then a build job that packages the `.vsix` and uploads it as an artifact |
+| `ci.yml` | push to `master`, pull requests (not drafts), called by `release.yml`; skipped for documentation-only changes | matrix Ubuntu / Windows / macOS with Node 26: `npm ci`; on Ubuntu lint, typecheck and unit tests with coverage (uploaded to Codecov on `master`); unit tests on the others; e2e tests everywhere (with Bun and Deno installed); the smoke test in VS Code on Ubuntu; then a build job that packages the `.vsix` and uploads it as an artifact |
 | `release.yml` | a `v*` tag, or by hand | runs `ci.yml`, creates the GitHub release with the `.vsix` and publishes to the Visual Studio Marketplace and Open VSX through the shared workflows in [firsttris/workflows](https://github.com/firsttris/workflows) |
 | `bump.yml` | by hand, choose patch / minor / major | bumps `package.json`, tags, and thereby starts `release.yml` |
 | `docs.yml` | push to `master` touching `docs/`, `overrides/`, `mkdocs.yml`, `requirements-docs.txt` or the workflow; pull requests (build only); by hand | `zensical build --strict` and deployment to GitHub Pages |
@@ -129,7 +147,7 @@ The order that keeps the layers consistent:
    Explorer will read, and `testResultProcessor.ts` if a new parser is needed.
 7. `debug/DebugConfigurationProvider.ts`: the launch configuration.
 8. `coverageProvider.ts`: how its coverage report is found.
-9. Tests for each step, a row in [Supported Test Frameworks](frameworks.md) and the settings in the
+9. Tests for each step, an end-to-end test (`src/e2e/<name>.e2e.test.ts`), a row in [Supported Test Frameworks](frameworks.md) and the settings in the
    [Settings Reference](configuration.md).
 
 ## Conventions
