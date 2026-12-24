@@ -39,7 +39,8 @@ it.each([
 });
 ```
 
-Set `"jestrunner.enableCodeLens": false` to hide the actions when you only use the Test Explorer.
+Set `"jestrunner.enableCodeLens": false` to hide the actions when you only use the Test Explorer. Both
+settings apply at once, without reloading the window.
 
 ## Test Explorer
 
@@ -73,7 +74,8 @@ or `bun.lock` (or to a `jestrunner.*` setting) re-discovers the whole workspace.
 cursor. If you select text first, the selection is used as the test name.
 
 **Explorer context menu** (right-click a file or folder): **Run Jest on Path** and **Debug Jest on Path** run
-everything below that path.
+everything below that path. For a folder the framework is the one of the folder itself or, if it has none, of the
+nearest folder above, so `packages/web` with a Vitest config runs Vitest even when the root uses Jest.
 
 **Command Palette** (++ctrl+shift+p++ / ++cmd+shift+p++):
 

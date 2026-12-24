@@ -51,18 +51,13 @@ describe('TestFileWatcher (multi-root)', () => {
 				uri.fsPath.startsWith('/ws/app-e2e/') ? e2e : app,
 			);
 		const watcher = mockWatcher();
-		(vscode.workspace.createFileSystemWatcher as jest.Mock).mockReturnValue(
-			watcher,
-		);
 		jest.spyOn(testFileCache, 'isTestFile').mockReturnValue(true);
 		jest
 			.spyOn(parser, 'parseTestFile')
 			.mockReturnValue({ root: { children: [] } } as any);
 
 		const controller = vscode.tests.createTestController('id', 'label');
-		new TestFileWatcher(controller, {
-			getAllPotentialSourceFiles: () => '**/*.ts',
-		} as any);
+		new TestFileWatcher(controller, watcher as any);
 
 		const file = '/ws/app-e2e/src/login.test.ts';
 		watcher.onDidCreate.mock.calls[0][0](vscode.Uri.file(file));

@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { JestTestController } from './TestController';
 import { TestRunnerCodeLensProvider } from './TestRunnerCodeLensProvider';
+import { DetectionWatcher } from './testDetection/DetectionWatcher';
 import { testFileCache } from './testDetection/testFileCache';
 import { TestRunner } from './testRunner';
 import { TestRunnerConfig } from './testRunnerConfig';
@@ -44,36 +45,22 @@ interface CodeLensMenuItem extends vscode.QuickPickItem {
 export function activate(context: vscode.ExtensionContext): void {
 	const config = new TestRunnerConfig();
 	const jestRunner = new TestRunner(config);
+	const enabledCodeLensOptions = () =>
+		config.isCodeLensEnabled ? config.codeLensOptions : [];
 	const codeLensProvider = new TestRunnerCodeLensProvider(
-		config.codeLensOptions,
+		enabledCodeLensOptions(),
+	);
+	const detectionWatcher = new DetectionWatcher(
+		config.getAllPotentialSourceFiles(),
 	);
 
-	const updateJestFileContext = (uri?: vscode.Uri) => {
-		let filePath: string | undefined;
-
-		if (uri) {
-			filePath = uri.fsPath;
-		} else {
-			const editor = vscode.window.activeTextEditor;
-			if (editor) {
-				filePath = editor.document.uri.fsPath;
-			}
-		}
-
-		if (filePath) {
-			const shouldInclude = testFileCache.isTestFile(filePath);
-			vscode.commands.executeCommand(
-				'setContext',
-				'jestrunner.isTestFile',
-				shouldInclude,
-			);
-		} else {
-			vscode.commands.executeCommand(
-				'setContext',
-				'jestrunner.isTestFile',
-				false,
-			);
-		}
+	const updateJestFileContext = () => {
+		const filePath = vscode.window.activeTextEditor?.document.uri.fsPath;
+		vscode.commands.executeCommand(
+			'setContext',
+			'jestrunner.isTestFile',
+			filePath ? testFileCache.isTestFile(filePath) : false,
+		);
 	};
 
 	context.subscriptions.push(
@@ -92,7 +79,7 @@ export function activate(context: vscode.ExtensionContext): void {
 			vscode.workspace.workspaceFolders?.length
 		) {
 			try {
-				testController = new JestTestController(context);
+				testController = new JestTestController(context, detectionWatcher);
 			} catch (error) {
 				logError('Failed to initialize Test Explorer', error);
 			}
@@ -103,13 +90,24 @@ export function activate(context: vscode.ExtensionContext): void {
 	};
 
 	context.subscriptions.push(
-		vscode.workspace.onDidChangeConfiguration((event) => {
-			if (event.affectsConfiguration('jestrunner')) {
-				testFileCache.invalidate();
-				updateTestExplorer();
+		// Also fires for changed jestrunner settings
+		detectionWatcher.onDidChangeConfig(() => {
+			updateTestExplorer();
+			updateJestFileContext();
+			codeLensProvider.setOptions(enabledCodeLensOptions());
+		}),
+		detectionWatcher.onDidChangeFile((filePath) => {
+			const isOpen = vscode.workspace.textDocuments.some(
+				(document) => document.uri.fsPath === filePath,
+			);
+			if (isOpen) {
+				updateJestFileContext();
+				codeLensProvider.refresh();
 			}
 		}),
 		{ dispose: () => testController?.dispose() },
+		codeLensProvider,
+		detectionWatcher,
 	);
 
 	updateJestFileContext();
@@ -203,14 +201,12 @@ export function activate(context: vscode.ExtensionContext): void {
 		},
 	);
 
-	if (config.isCodeLensEnabled) {
-		const docSelectors: vscode.DocumentFilter[] = [
-			{ pattern: config.getAllPotentialSourceFiles() },
-		];
-		context.subscriptions.push(
-			vscode.languages.registerCodeLensProvider(docSelectors, codeLensProvider),
-		);
-	}
+	const docSelectors: vscode.DocumentFilter[] = [
+		{ pattern: config.getAllPotentialSourceFiles() },
+	];
+	context.subscriptions.push(
+		vscode.languages.registerCodeLensProvider(docSelectors, codeLensProvider),
+	);
 
 	context.subscriptions.push({ dispose: () => jestRunner.dispose() });
 }

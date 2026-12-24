@@ -49,6 +49,9 @@ The result (`{ framework, directory }` or `null`) is stored per file in `CacheMa
 The content checks (stages 1 to 5) read the file once; the result is cached with the file's framework so the
 regexes do not run again. Stages 6 to 8 are only reached for Jest, Vitest and configs-only frameworks.
 
+For a **folder** (**Run Jest on Path**) stages 1 to 5 are skipped, stage 7 starts at the folder itself, and test
+patterns do not take part: where both a Jest and a Vitest config exist, Jest wins.
+
 `detectTestFramework(dir, file)` in stage 7 looks at a single directory:
 
 1. the content checks of stages 1 to 5 again (so a `bun:test` file in a Jest package is still Bun),
@@ -164,11 +167,16 @@ nearest `package.json`, else the workspace folder.
 
 Invalidation:
 
-- a `jestrunner.*` setting change → everything (`extension.ts`),
-- a Test Explorer refresh (config file created, changed or deleted; settings changed) → everything,
-- a file saved or changed on disk → that file (`TestFileWatcher`), so a newly added `bun:test` import is
-  picked up,
-- a file deleted → that file and every config cache entry containing its path.
+`DetectionWatcher` runs from activation on, with or without the Test Explorer:
+
+- a `jestrunner.*` setting change → everything,
+- a framework config or `package.json` created, changed or deleted (outside `node_modules`) → everything, so a
+  newly installed framework is picked up,
+- a file saved, or created, changed or deleted on disk → that file, so a newly added `bun:test` import is picked
+  up. Files that were never classified, such as build output, are ignored.
+
+`extension.ts` then updates the `jestrunner.isTestFile` context and the CodeLens actions of open files. A Test
+Explorer refresh clears everything as well.
 
 The parsed configs themselves are not cached: each parser reads and parses the file on every call. The
 file-level cache in front of it means a file is only classified once until something changes.

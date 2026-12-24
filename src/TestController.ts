@@ -2,9 +2,9 @@ import * as vscode from 'vscode';
 import { cacheManager } from './cache/CacheManager';
 import { CoverageProvider } from './coverageProvider';
 import { DebugHandler } from './testController/DebugHandler';
-import { TestConfigWatcher } from './testController/TestConfigWatcher';
 import { TestFileWatcher } from './testController/TestFileWatcher';
 import { TestRunExecutor } from './testController/TestRunExecutor';
+import type { DetectionWatcher } from './testDetection/DetectionWatcher';
 import { testFileCache } from './testDetection/testFileCache';
 import { discoverTests } from './testDiscovery';
 import { TestRunnerConfig } from './testRunnerConfig';
@@ -17,10 +17,12 @@ export class JestTestController {
 
 	private testRunExecutor: TestRunExecutor;
 	private debugHandler: DebugHandler;
-	private configWatcher: TestConfigWatcher;
 	private fileWatcher: TestFileWatcher;
 
-	constructor(context: vscode.ExtensionContext) {
+	constructor(
+		context: vscode.ExtensionContext,
+		private readonly detectionWatcher: DetectionWatcher,
+	) {
 		this.jestConfig = new TestRunnerConfig();
 		this.coverageProvider = new CoverageProvider();
 
@@ -38,9 +40,8 @@ export class JestTestController {
 		this.debugHandler = new DebugHandler(this.testController, this.jestConfig);
 		this.fileWatcher = new TestFileWatcher(
 			this.testController,
-			this.jestConfig,
+			this.detectionWatcher.sourceFiles,
 		);
-		this.configWatcher = new TestConfigWatcher();
 
 		this.testController.resolveHandler = async () => {
 			await this.ensureTestsDiscovered();
@@ -96,8 +97,9 @@ export class JestTestController {
 	}
 
 	private setupEventListeners(): void {
-		this.configWatcher.onDidChange(() => this.refreshAllTests());
-		this.disposables.push(this.configWatcher);
+		this.disposables.push(
+			this.detectionWatcher.onDidChangeConfig(() => this.refreshAllTests()),
+		);
 		this.disposables.push(this.fileWatcher);
 	}
 

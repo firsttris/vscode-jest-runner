@@ -1,6 +1,7 @@
 import {
 	CodeLens,
 	type CodeLensProvider,
+	EventEmitter,
 	Range,
 	type TextDocument,
 	workspace,
@@ -374,9 +375,33 @@ function getTestsBlocks(
 export class TestRunnerCodeLensProvider implements CodeLensProvider {
 	private lastSuccessfulCodeLens: Map<string, CodeLens[]> = new Map();
 
-	constructor(private readonly codeLensOptions: CodeLensOption[]) {}
+	private readonly changeEmitter = new EventEmitter<void>();
+	public readonly onDidChangeCodeLenses = this.changeEmitter.event;
+
+	/** Without any option no actions are shown. */
+	constructor(private codeLensOptions: CodeLensOption[]) {}
+
+	/** Shows other actions, in open editors too. */
+	public setOptions(codeLensOptions: CodeLensOption[]): void {
+		this.codeLensOptions = codeLensOptions;
+		this.lastSuccessfulCodeLens.clear();
+		this.refresh();
+	}
+
+	/** Makes VS Code ask for the actions of the open editors again. */
+	public refresh(): void {
+		this.changeEmitter.fire();
+	}
+
+	public dispose(): void {
+		this.changeEmitter.dispose();
+	}
 
 	public async provideCodeLenses(document: TextDocument): Promise<CodeLens[]> {
+		if (this.codeLensOptions.length === 0) {
+			return [];
+		}
+
 		try {
 			const workspaceFolder = workspace.getWorkspaceFolder(document.uri);
 			const workspaceFolderPath = workspaceFolder?.uri.fsPath;

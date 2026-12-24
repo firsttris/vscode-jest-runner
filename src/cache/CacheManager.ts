@@ -64,6 +64,14 @@ export class CacheManager {
 		this.importedFrameworksCache.set(filePath, frameworks);
 	}
 
+	/** Whether anything is cached for this file, including "not a test". */
+	public hasFile(filePath: string): boolean {
+		return (
+			this.fileFrameworkCache.has(filePath) ||
+			this.importedFrameworksCache.has(filePath)
+		);
+	}
+
 	/** Whether a lookup is cached, including one that found no config. */
 	public hasConfigPath(key: string): boolean {
 		return this.configPathCache.has(key);

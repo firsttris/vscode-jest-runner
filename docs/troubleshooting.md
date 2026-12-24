@@ -102,7 +102,8 @@ limit, or reduce the output (`--silent`, fewer `console.log`).
 ## FAQ
 
 **Can I keep using the Jest extension by Orta or the Vitest extension next to Jest Runner?**
-Yes. Jest Runner does not watch or run anything in the background. Disable `jestrunner.enableCodeLens` or
+Yes. Jest Runner does not run anything in the background; it only notices saved files and changed configs to keep
+its detection up to date. Disable `jestrunner.enableCodeLens` or
 `jestrunner.enableTestExplorer` if two sets of buttons bother you.
 
 **Why are the commands called "Run Jest" for Vitest and the others?**
