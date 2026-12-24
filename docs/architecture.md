@@ -213,7 +213,7 @@ src/
 ├── testRunnerConfig.ts           commands, cwd, config paths, arg building facade
 ├── frameworks.ts                 one definition per framework: command, config, options, arguments
 ├── frameworkAdapters.ts          per-framework CLI argument builders (single file)
-├── TerminalManager.ts            the reused terminal
+├── TerminalManager.ts            the reused terminals
 ├── TestRunnerCodeLensProvider.ts CodeLens actions incl. each-menus
 ├── TestController.ts             Test Explorer controller: profiles, discovery refresh
 ├── testDiscovery.ts              workspace scan and test item tree

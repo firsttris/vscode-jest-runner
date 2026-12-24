@@ -167,6 +167,58 @@ describe('TestRunner', () => {
 		});
 	});
 
+	describe('path commands without a path', () => {
+		const openEditor = (scheme: string | undefined) => {
+			const save = jest.fn().mockResolvedValue(true);
+			jest.spyOn(vscode.window, 'activeTextEditor', 'get').mockReturnValue(
+				scheme
+					? ({
+							document: {
+								uri: { scheme, fsPath: '/workspace/open.test.ts' },
+								fileName: '/workspace/open.test.ts',
+								save,
+							},
+						} as any)
+					: undefined,
+			);
+			return save;
+		};
+
+		it('runs the file of the active editor', async () => {
+			const save = openEditor('file');
+			await jestRunner.runTestsOnPath();
+
+			expect(save).toHaveBeenCalled();
+			expect(mockTerminal.sendText).toHaveBeenCalledWith(
+				'node jest /workspace/open.test.ts',
+			);
+		});
+
+		it('debugs the file of the active editor', async () => {
+			const save = openEditor('file');
+			await jestRunner.debugTestsOnPath();
+
+			expect(save).toHaveBeenCalled();
+			expect(mockConfig.getDebugConfiguration).toHaveBeenCalledWith(
+				'/workspace/open.test.ts',
+			);
+		});
+
+		it.each([undefined, 'untitled', 'output'])(
+			'asks for a file when the active editor is %s',
+			async (scheme) => {
+				openEditor(scheme);
+				const warn = jest.spyOn(vscode.window, 'showWarningMessage');
+				await jestRunner.runTestsOnPath();
+				await jestRunner.debugTestsOnPath();
+
+				expect(warn).toHaveBeenCalledTimes(2);
+				expect(mockTerminal.sendText).not.toHaveBeenCalled();
+				expect(vscode.debug.startDebugging).not.toHaveBeenCalled();
+			},
+		);
+	});
+
 	describe('runCurrentTest', () => {
 		let mockEditor: vscode.TextEditor;
 
@@ -331,17 +383,21 @@ describe('TestRunner', () => {
 			expect(secondCommand).toBe(firstCommand);
 		});
 
-		it('should return early if no active editor', async () => {
+		it('should run the previous command without an active editor', async () => {
+			await jestRunner.runTestsOnPath('/workspace/test.ts');
 			jest
 				.spyOn(vscode.window, 'activeTextEditor', 'get')
 				.mockReturnValue(undefined);
 			await jestRunner.runPreviousTest();
-			expect(mockTerminal.sendText).not.toHaveBeenCalled();
+			expect(mockTerminal.sendText).toHaveBeenCalledTimes(2);
 		});
 
-		it('should do nothing when no test has run yet', async () => {
-			await expect(jestRunner.runPreviousTest()).resolves.toBeUndefined();
+		it('should say so when no test has run yet', async () => {
+			const info = jest.spyOn(vscode.window, 'showInformationMessage');
 
+			await jestRunner.runPreviousTest();
+
+			expect(info).toHaveBeenCalledWith(expect.stringMatching(/no previous/i));
 			expect(mockTerminal.sendText).not.toHaveBeenCalled();
 			expect(vscode.debug.startDebugging).not.toHaveBeenCalled();
 		});

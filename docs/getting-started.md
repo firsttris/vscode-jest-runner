@@ -61,9 +61,9 @@ How it works under the hood is described in [Test Explorer](internals/test-explo
 |---|---|---|
 | CodeLens **Run** and **Debug** above tests | on | `jestrunner.enableCodeLens`, `jestrunner.codeLens` |
 | Test Explorer | off | `jestrunner.enableTestExplorer` |
-| Editor context menu **Run Jest** / **Debug Jest** | on, for test files | — |
-| Explorer context menu **Run Jest on Path** / **Debug Jest on Path** | on | — |
-| Command Palette (`Run Jest`, `Debug Jest`, `Run Jest --watch`, ...) | on | — |
+| Editor context menu **Run Test** / **Debug Test** | on, for test files | — |
+| Explorer context menu **Run Tests on Path** / **Debug Tests on Path** | on, for folders and test files | — |
+| Command Palette (`Run Test`, `Debug Test`, `Run Test in Watch Mode`, ...) | on | — |
 | Keyboard shortcuts | none | your `keybindings.json`, see [Running & Debugging Tests](usage.md#keyboard-shortcuts) |
 
 Everything else, such as commands for Create React App, extra CLI flags or several Jest configs in one

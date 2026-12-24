@@ -127,6 +127,12 @@ class Window {
 	get activeTextEditor(): TextEditor {
 		return new TextEditor(new Document(new Uri('hi')));
 	}
+	showInformationMessage<T extends string>(
+		_message: string,
+		..._items: T[]
+	): Thenable<T | undefined> {
+		return Promise.resolve(undefined);
+	}
 	showWarningMessage<T extends string>(
 		_message: string,
 		..._items: T[]
@@ -151,6 +157,16 @@ class Window {
 	}
 	onDidCloseTerminal: jest.Mock = jest.fn(
 		(_callback: (terminal: any) => void) => {
+			return { dispose: jest.fn() };
+		},
+	);
+	onDidStartTerminalShellExecution: jest.Mock = jest.fn(
+		(_callback: (event: any) => void) => {
+			return { dispose: jest.fn() };
+		},
+	);
+	onDidEndTerminalShellExecution: jest.Mock = jest.fn(
+		(_callback: (event: any) => void) => {
 			return { dispose: jest.fn() };
 		},
 	);

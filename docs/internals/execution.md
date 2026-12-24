@@ -91,9 +91,10 @@ CodeLens and a `--coverage` from `runOptions` appear once.
    [Windows](#windows)).
 4. `TerminalManager.runCommand(command, { framework, cwd, env, preserveEditorFocus })` sends the text.
 
-`TerminalManager` keeps **one terminal** named `jest` or `vitest`. It is reused while the name, the `cwd` and
-the `env` stay the same; otherwise it is disposed and recreated (a terminal cannot change its directory or
-environment after creation). Closing the terminal by hand resets the state. `runPreviousTest` replays the last
+`TerminalManager` keeps a terminal per name (`jest`, `vitest`, ...), `cwd` and `env`, since a terminal cannot
+change its directory or environment after creation. Above five, the least recently used one is disposed. A terminal
+whose last command has a watch flag is neither reused nor disposed until the shell integration reports the end of
+the watch or the terminal is closed. `runPreviousTest` replays the last
 command string (or debug configuration) with the same cwd and env.
 
 The glob for the `current-test-coverage` CodeLens is computed in `getCoverageTarget`:
