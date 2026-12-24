@@ -7,20 +7,17 @@ import {
 	type CoverageProvider,
 	DetailedFileCoverage,
 } from '../coverageProvider';
-import {
-	buildTestArgs,
-	canUseFastMode,
-} from '../execution/TestArgumentBuilder';
+import { buildTestArgs } from '../execution/TestArgumentBuilder';
 import {
 	collectTestsByFile,
 	isPartiallySelected,
 } from '../execution/TestCollector';
 import {
 	executeTestCommand,
-	executeTestCommandFast,
 	logTestExecution,
 	runsInWindowsShell,
 } from '../execution/TestProcessRunner';
+import { getReporterPaths } from '../reporters/reporterPaths';
 import type { TestFrameworkName } from '../testDetection/frameworkDefinitions';
 import { getTestFrameworkForFile } from '../testDetection/testFileDetection';
 import { processTestResults } from '../testResultProcessor';
@@ -31,7 +28,7 @@ import {
 	isWindows,
 	toRunnerPath,
 } from '../utils/PathUtils';
-import { quote, toTestItemNamePattern } from '../utils/TestNameUtils';
+import { quote } from '../utils/TestNameUtils';
 
 /**
  * Frameworks that still run the requested tests when the file arguments of a
@@ -52,6 +49,7 @@ const NAME_FILTERED_BATCH_FRAMEWORKS: ReadonlySet<TestFrameworkName> = new Set([
 	'rstest',
 	'deno',
 	'node-test',
+	'playwright',
 ]);
 
 /**
@@ -74,6 +72,21 @@ const JUNIT_REPORT_FILES: Partial<Record<TestFrameworkName, string>> = {
 	bun: '.bun-report.xml',
 	deno: '.deno-report.xml',
 };
+
+/**
+ * Playwright takes additional reporters only from this variable: `--reporter`
+ * would replace those of the user's config.
+ */
+const getReporterEnvironment = (
+	framework: TestFrameworkName,
+): Record<string, string> =>
+	framework === 'playwright'
+		? {
+				PW_TEST_REPORTER: getReporterPaths().playwright,
+				// Older versions would serve the HTML report and never end.
+				PLAYWRIGHT_HTML_OPEN: 'never',
+			}
+		: {};
 
 export class TestRunExecutor {
 	private static readonly WINDOWS_SAFE_COMMAND_LENGTH = 30000;
@@ -165,31 +178,15 @@ export class TestRunExecutor {
 		token: vscode.CancellationToken,
 		run: vscode.TestRun,
 	): Promise<void> {
-		const { allFiles, allTests, framework, testsByFile, cwd } = context;
+		this.cleanupBunCoverage(context.framework, collectCoverage, context.cwd);
 
-		this.cleanupBunCoverage(framework, collectCoverage, cwd);
-
-		if (
-			canUseFastMode(framework, testsByFile, collectCoverage) &&
-			additionalArgs.length === 0
-		) {
-			await this.runFastMode(
-				allFiles[0],
-				allTests[0],
-				framework,
-				cwd,
-				token,
-				run,
-			);
-		} else {
-			await this.runStandardMode(
-				context,
-				additionalArgs,
-				collectCoverage,
-				token,
-				run,
-			);
-		}
+		await this.runContextProcess(
+			context,
+			additionalArgs,
+			collectCoverage,
+			token,
+			run,
+		);
 	}
 
 	/**
@@ -292,38 +289,7 @@ export class TestRunExecutor {
 		}
 	}
 
-	private async runFastMode(
-		file: string,
-		test: vscode.TestItem,
-		framework: TestFrameworkName,
-		cwd: string,
-		token: vscode.CancellationToken,
-		run: vscode.TestRun,
-	): Promise<void> {
-		const testCommand = this.testRunnerConfig.getTestCommand(file);
-
-		const commandArgs = this.testRunnerConfig.buildTestArgs(
-			file,
-			toTestItemNamePattern(test),
-			true,
-			[],
-		);
-		const esmEnv = this.testRunnerConfig.getEnvironmentForRun(framework);
-
-		logInfo(`Running fast mode: ${testCommand} ${commandArgs.join(' ')}`);
-
-		await executeTestCommandFast(
-			testCommand,
-			commandArgs,
-			token,
-			test,
-			run,
-			cwd,
-			esmEnv,
-		);
-	}
-
-	private async runStandardMode(
+	private async runContextProcess(
 		context: RunContext,
 		additionalArgs: string[],
 		collectCoverage: boolean,
@@ -386,7 +352,11 @@ export class TestRunExecutor {
 			allTests,
 			run,
 			cwd,
-			{ ...(esmEnv ?? {}), JSTR_SESSION_ID: sessionId },
+			{
+				...(esmEnv ?? {}),
+				...getReporterEnvironment(framework),
+				JSTR_SESSION_ID: sessionId,
+			},
 			sessionId,
 		);
 
@@ -452,7 +422,7 @@ export class TestRunExecutor {
 				continue;
 			}
 
-			await this.runStandardMode(
+			await this.runContextProcess(
 				{
 					...context,
 					allFiles: files,

@@ -132,7 +132,10 @@ recognized; `test.step` is not a test of its own.
 
 **Debug**: the `playwright` CLI of `@playwright/test` is the program, `--workers=1` is added.
 
-**Results**: Playwright's output is parsed as JSON; coverage is not supported.
+**Results**: the Test Explorer adds a reporter through the environment variable `PW_TEST_REPORTER`, so the reporters
+of your config keep running and their output is shown. A test that runs in several projects (browsers) fails when
+it fails in one of them; the message names the project. A test that passes on a retry counts as passed. Coverage is
+not supported.
 
 ## Rstest
 

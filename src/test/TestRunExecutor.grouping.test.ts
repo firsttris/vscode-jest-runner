@@ -29,11 +29,9 @@ jest.mock('../execution/TestCollector', () => ({
 }));
 jest.mock('../execution/TestArgumentBuilder', () => ({
 	buildTestArgs: jest.fn().mockReturnValue([]),
-	canUseFastMode: jest.fn().mockReturnValue(false),
 }));
 jest.mock('../execution/TestProcessRunner', () => ({
 	executeTestCommand: jest.fn(),
-	executeTestCommandFast: jest.fn(),
 	logTestExecution: jest.fn(),
 }));
 jest.mock('../testDetection/testFileDetection', () => ({

@@ -1,5 +1,6 @@
 import jestReporterSource from '../reporters/jestReporterTemplate.js?raw';
 import nodeReporterSource from '../reporters/nodeReporterTemplate.js?raw';
+import playwrightReporterSource from '../reporters/playwrightReporterTemplate.js?raw';
 import vitestReporterSource from '../reporters/vitestReporterTemplate.js?raw';
 import {
 	buildMarker,
@@ -69,6 +70,7 @@ describe('structuredOutput', () => {
 		['jest', jestReporterSource],
 		['vitest', vitestReporterSource],
 		['node', nodeReporterSource],
+		['playwright', playwrightReporterSource],
 	])(
 		'should parse non-ASCII output emitted by the %s reporter template',
 		(_name, source) => {

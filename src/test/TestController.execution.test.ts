@@ -188,7 +188,6 @@ describe('JestTestController - test execution', () => {
 		const mockTestController = (vscode.tests.createTestController as jest.Mock)
 			.mock.results[0].value;
 
-		// Need 2 tests to avoid fast mode (which doesn't have buffer limiting)
 		const mockTestItem2 = new TestItem(
 			'test2',
 			'Test 2',

@@ -11,12 +11,14 @@ import { normalizePath } from '../utils/PathUtils';
 
 import jestReporterSource from './jestReporterTemplate.js?raw';
 import nodeReporterSource from './nodeReporterTemplate.js?raw';
+import playwrightReporterSource from './playwrightReporterTemplate.js?raw';
 import vitestReporterSource from './vitestReporterTemplate.js?raw';
 
 interface ReporterPaths {
 	jest: string;
 	vitest: string;
 	node: string;
+	playwright: string;
 }
 
 let cachedPaths: ReporterPaths | undefined;
@@ -58,15 +60,18 @@ export function getReporterPaths(): ReporterPaths {
 	const jestPath = join(dir, 'jest-reporter.cjs');
 	const vitestPath = join(dir, 'vitest-reporter.cjs');
 	const nodePath = join(dir, 'node-reporter.mjs');
+	const playwrightPath = join(dir, 'playwright-reporter.cjs');
 
 	writeReporterFile(jestPath, jestReporterSource);
 	writeReporterFile(vitestPath, vitestReporterSource);
 	writeReporterFile(nodePath, nodeReporterSource);
+	writeReporterFile(playwrightPath, playwrightReporterSource);
 
 	cachedPaths = {
 		jest: normalizePath(jestPath),
 		vitest: normalizePath(vitestPath),
 		node: normalizePath(nodePath),
+		playwright: normalizePath(playwrightPath),
 	};
 	return cachedPaths;
 }

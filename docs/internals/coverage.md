@@ -55,10 +55,8 @@ Lines and columns are converted from Istanbul's 1-based lines to VS Code's 0-bas
 
 ## Where the Test Explorer calls it
 
-`TestRunExecutor.runStandardMode` → `processCoverageData(run, workspaceFolder, framework, configPath,
+`TestRunExecutor.runContextProcess` → `processCoverageData(run, workspaceFolder, framework, configPath,
 firstFile)` after the test results, in a `finally`, so a failed result parse does not lose the coverage.
-Fast mode is never used with coverage (`canUseFastMode` returns false), because the report must be read
-after the run.
 
 ## Terminal coverage
 

@@ -47,6 +47,6 @@ describe('getReporterPaths', () => {
 		expect(fs.readFileSync(file, 'utf8')).toBe(current);
 		// Another file moved into place, not the old one truncated and refilled.
 		expect(fs.statSync(file).ino).not.toBe(outdated);
-		expect(fs.readdirSync(path.dirname(file))).toHaveLength(3);
+		expect(fs.readdirSync(path.dirname(file))).toHaveLength(4);
 	});
 });

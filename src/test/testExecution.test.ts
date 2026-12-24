@@ -1,8 +1,5 @@
 import * as vscode from 'vscode';
-import {
-	buildTestArgs,
-	canUseFastMode,
-} from '../execution/TestArgumentBuilder';
+import { buildTestArgs } from '../execution/TestArgumentBuilder';
 import { collectTestsByFile } from '../execution/TestCollector';
 import { logTestExecution } from '../execution/TestProcessRunner';
 import type { TestRunnerConfig } from '../testRunnerConfig';
@@ -951,65 +948,6 @@ describe('testExecution', () => {
 
 			expect(result.get('/path/test.spec.ts')).toContain(testItem);
 		});
-	});
-
-	describe('canUseFastMode', () => {
-		it('should return false when coverage is enabled', () => {
-			const testsByFile = new Map([
-				['/path/test.spec.ts', [new TestItem('test', 'test')]],
-			]);
-
-			const result = canUseFastMode('playwright', testsByFile as any, true);
-
-			expect(result).toBe(false);
-		});
-
-		it('should return false when multiple files are being tested', () => {
-			const testsByFile = new Map([
-				['/path/test1.spec.ts', [new TestItem('test1', 'test1')]],
-				['/path/test2.spec.ts', [new TestItem('test2', 'test2')]],
-			]);
-
-			const result = canUseFastMode('playwright', testsByFile as any, false);
-
-			expect(result).toBe(false);
-		});
-
-		it('should return false when multiple tests in single file', () => {
-			const testsByFile = new Map([
-				[
-					'/path/test.spec.ts',
-					[new TestItem('test1', 'test1'), new TestItem('test2', 'test2')],
-				],
-			]);
-
-			const result = canUseFastMode('playwright', testsByFile as any, false);
-
-			expect(result).toBe(false);
-		});
-
-		it('should return true for a single Playwright test without coverage', () => {
-			const testsByFile = new Map([
-				['/path/test.spec.ts', [new TestItem('test', 'test')]],
-			]);
-
-			const result = canUseFastMode('playwright', testsByFile as any, false);
-
-			expect(result).toBe(true);
-		});
-
-		it.each(['jest', 'vitest', 'node-test', 'bun', 'deno', 'rstest'] as const)(
-			'should return false for a single %s test, whose run exits with 0 when no test matches',
-			(framework) => {
-				const testsByFile = new Map([
-					['/path/test.spec.ts', [new TestItem('test', 'test')]],
-				]);
-
-				expect(canUseFastMode(framework, testsByFile as any, false)).toBe(
-					false,
-				);
-			},
-		);
 	});
 
 	describe('logTestExecution', () => {
