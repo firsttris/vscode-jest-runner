@@ -4,6 +4,46 @@ Every release with its pull requests is listed under
 [Releases on GitHub](https://github.com/firsttris/vscode-jest-runner/releases). This file sums up what changed
 for users; releases with only dependency, documentation or CI updates are left out.
 
+## Unreleased
+
+### Added
+
+- Continuous run in the Test Explorer (the eye icon): watched tests run again on save, with every framework (#566)
+- `jestrunner.testSearchDirectories` limits the Test Explorer to several directories, for monorepos (#505)
+- `jestrunner.testExplorerGrouping`: show suites and tests without the folder and file levels (#511)
+- Settings can differ per folder of a multi-root workspace (#566)
+- The Test Results panel shows the runner's output live, and failed comparisons in Jest, Vitest and Node.js open as
+  a diff (#565)
+
+### Changed
+
+- Values in folder settings that VS Code ignored so far now take effect (#566)
+- Finding tests in large projects is several times faster, and test files are parsed only when needed. The filter of
+  the Testing view therefore only finds tests of files that were expanded, run or opened before (#566)
+- Commands have neutral titles, "Run Test" instead of "Run Jest". Their IDs and your keybindings stay the same (#561)
+- Run Tests on Path appears in the explorer menu only for folders and for files with a usual test name (#561)
+- One terminal per framework and working directory, so a run no longer closes a running watch (#561)
+- Actions a framework does not support, such as watch or coverage with Playwright, show a message, and their CodeLens
+  is left out (#564)
+- Node.js 20 and older: a single test inside a `describe` is no longer found by the Test Explorer. Whole files still
+  run (#565)
+
+### Fixed
+
+- Playwright results in the Test Explorer are correct for whole files and several browsers (#566)
+- Node.js: only the selected tests run, no others with a similar name (#565), and skipped tests are no longer shown as
+  passed (#566)
+- Updating snapshots works with Node.js, Deno and Playwright (#564)
+- Coverage of the current file works with Vitest, Rstest and Node.js (#564)
+- `enableESM` keeps the `NODE_OPTIONS` that are already set (#564)
+- Cancelling on Linux and macOS also ends runners started through `npx` or `npm test` (#565)
+- Running a folder uses the framework of that folder (#564)
+- Newly installed frameworks, changed configs and the CodeLens settings are picked up without reloading the window (#564)
+- Run Tests on Path works from the Command Palette, and Run Previous Test without an open editor (#561)
+- Windows: running a single Deno test from Git Bash (#566)
+- Runs no longer lose their results when another VS Code window starts tests at the same moment (#566)
+- `lcov.info` of Node.js and `.vitest/json/output.json` of Vitest 5 are no longer left in the project (#566)
+
 ## 0.4.152 - 2026-12-01
 
 ### Added
