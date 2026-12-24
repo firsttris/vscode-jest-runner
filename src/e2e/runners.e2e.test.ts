@@ -12,6 +12,7 @@ import * as path from 'node:path';
 import {
 	CancellationTokenSource,
 	TestController,
+	type TestItem,
 } from '../test/__mocks__/vscode';
 import {
 	addJestAndVitestProjects,
@@ -19,6 +20,7 @@ import {
 	findTest,
 	isRunning,
 	linkedRoot,
+	logs,
 	openWorkspace,
 	readIfExists,
 	root,
@@ -28,6 +30,7 @@ import {
 	useWorkspace,
 	waitFor,
 	withLogs,
+	write,
 } from './support';
 
 jest.mock('vscode', () => {
@@ -36,7 +39,63 @@ jest.mock('vscode', () => {
 	return { ...mock, Range: mock.VscodeRange };
 });
 
-useWorkspace(addJestAndVitestProjects);
+/** Logs, diffs and namesakes, on top of the shared projects. */
+const addFixtures = () => {
+	addJestAndVitestProjects();
+
+	write('node-project/package.json', JSON.stringify({ name: 'node-project' }));
+	write(
+		'node-project/names.test.mjs',
+		`import { describe, it } from 'node:test';
+import { appendFileSync } from 'node:fs';
+const ran = (name) => () => {
+	console.log('log of ' + name);
+	appendFileSync(new URL('./ran.txt', import.meta.url), name + ';');
+};
+const dynamic = ['dynamic'].join('');
+describe('a', () => { it('works', ran('a works')); });
+describe('b', () => {
+	it('works', ran('b works'));
+	it('works twice', ran('b works twice'));
+	it('(done) [x] $5', ran('b special'));
+});
+it(\`is \${dynamic}\`, ran('dynamic'));
+`,
+	);
+	for (const [project, header] of [
+		['jest-project', ''],
+		['vitest-project', "import { it } from 'vitest';\n"],
+	]) {
+		write(
+			`${project}/logs.test.js`,
+			`${header}it('logs', () => { console.log('HELLO from the test'); });\n`,
+		);
+	}
+
+	const expectDiffs = `
+it('object', () => { expect({ a: 'y', b: [1] }).toEqual({ a: 'x', b: [1] }); });
+it('string', () => { expect('line\\na').toBe('line\\nb'); });
+it('negated', () => { expect({ a: 1 }).not.toEqual({ a: 1 }); });
+it('error', () => { throw new Error('boom'); });
+`;
+	write('jest-project/diff.test.js', expectDiffs);
+	write(
+		'vitest-project/diff.test.js',
+		`import { expect, it } from 'vitest';${expectDiffs}`,
+	);
+	write(
+		'node-project/diff.test.mjs',
+		`import assert from 'node:assert/strict';
+import { it } from 'node:test';
+it('object', () => { assert.deepEqual({ a: 'y', b: [1] }, { a: 'x', b: [1] }); });
+it('string', () => { assert.equal('line\\na', 'line\\nb'); });
+it('negated', () => { assert.notDeepEqual({ a: 1 }, { a: 1 }); });
+it('error', () => { throw new Error('boom'); });
+`,
+	);
+};
+
+useWorkspace(addFixtures);
 
 describe.each([
 	['jest', 'jest-project'],
@@ -107,6 +166,99 @@ describe.each([
 	);
 });
 
+describe.each([
+	['jest', 'jest-project/logs.test.js', 'HELLO from the test'],
+	['vitest', 'vitest-project/logs.test.js', 'HELLO from the test'],
+	['node:test', 'node-project/names.test.mjs', 'log of a works'],
+])('Test Explorer output of %s', (_framework, file, expected) => {
+	it('shows the output without the reports meant for parsing', async () => {
+		const controller = new TestController('e2e', 'e2e');
+		const { output } = await runTests(controller, [discover(controller, file)]);
+
+		withLogs(() => {
+			expect(output).toContain(expected);
+			expect(output).not.toContain('@@JTR');
+			expect(output).not.toContain('"numTotalTests"');
+			expect(output).not.toMatch(/[^\r]\n/);
+		});
+	});
+});
+
+describe.each([
+	['jest', 'jest-project/diff.test.js', "a: 'x'"],
+	['vitest', 'vitest-project/diff.test.js', '"a": "x"'],
+	['node:test', 'node-project/diff.test.mjs', "a: 'x'"],
+])('Test Explorer diffs of %s', (_framework, file, expected) => {
+	it('shows expected and actual value of a failed comparison only', async () => {
+		const controller = new TestController('e2e', 'e2e');
+		const { failures } = await runTests(controller, [
+			discover(controller, file),
+		]);
+
+		withLogs(() => {
+			expect(failures.object.expectedOutput).toContain(expected);
+			expect(failures.object.actualOutput).toContain(
+				expected.replace('x', 'y'),
+			);
+			expect(failures.object.message).toBeTruthy();
+			expect(failures.string).toMatchObject({
+				expectedOutput: 'line\nb',
+				actualOutput: 'line\na',
+			});
+			for (const name of ['negated', 'error']) {
+				expect(failures[name].message).toBeTruthy();
+				expect(failures[name].expectedOutput).toBeUndefined();
+			}
+		});
+	});
+});
+
+describe('Test Explorer runs of node:test', () => {
+	const file = 'node-project/names.test.mjs';
+	const ranFile = () => path.join(root, 'node-project/ran.txt');
+	const itemOf = (fileItem: TestItem, id: string) => {
+		const found: TestItem[] = [];
+		const search = (item: TestItem) => {
+			if (item.id.endsWith(id)) found.push(item);
+			item.children.forEach(search);
+		};
+		search(fileItem);
+		return found[0];
+	};
+
+	beforeEach(() => fs.rmSync(ranFile(), { force: true }));
+
+	it.each([
+		['a namesake in another describe block', [':a works'], 'a works;'],
+		['a special name', [':b (done) [x] $5'], 'b special;'],
+		['two tests', [':a works', ':b works twice'], 'a works;b works twice;'],
+	])('runs only the selected tests: %s', async (_, ids, ran) => {
+		const controller = new TestController('e2e', 'e2e');
+		const fileItem = discover(controller, file);
+		const outcome = await runTests(
+			controller,
+			ids.map((id) => itemOf(fileItem, id)),
+		);
+
+		withLogs(() => {
+			expect(readIfExists(ranFile())).toBe(ran);
+			expect(outcome.passed).toHaveLength(ids.length);
+		});
+	});
+
+	it('does not filter the run of a whole file by name', async () => {
+		const controller = new TestController('e2e', 'e2e');
+		await runTests(controller, [discover(controller, file)]);
+
+		withLogs(() => {
+			expect(readIfExists(ranFile())).toBe(
+				'a works;b works;b works twice;b special;dynamic;',
+			);
+			expect(logs.join('\n')).not.toContain('--test-name-pattern');
+		});
+	});
+});
+
 describe('Test Explorer runs of jest', () => {
 	describe('through the npm shim of a custom command', () => {
 		// On Windows the shim is jest.cmd, which only runs through cmd.exe.
@@ -129,7 +281,11 @@ describe('Test Explorer runs of jest', () => {
 			});
 		});
 
-		it('kills the runner when the run is cancelled', async () => {
+		it.each([
+			['the npm shim', undefined],
+			['an npm script', 'npm test --'],
+		])('kills the runner started by %s on cancel', async (_, command) => {
+			if (command) settings['jestrunner.jestCommand'] = command;
 			const pidFile = path.join(root, 'slow.pid');
 			fs.rmSync(pidFile, { force: true });
 			const controller = new TestController('e2e', 'e2e');

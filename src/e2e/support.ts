@@ -57,7 +57,7 @@ export let linkedRoot: string;
 /** Root of the workspace as VS Code opened it. */
 let workspaceRoot: string;
 export let settings: Record<string, unknown>;
-let logs: string[];
+export let logs: string[];
 
 export const write = (relativePath: string, content: string) => {
 	const file = path.join(root, relativePath);
@@ -212,6 +212,10 @@ export const runTests = async (
 		skipped: labels(run.skipped),
 		errored: labels(run.errored),
 		messages: run.failed.mock.calls.map(([, message]) => message.message),
+		failures: Object.fromEntries(
+			run.failed.mock.calls.map(([test, message]) => [test.label, message]),
+		),
+		output: run.appendOutput.mock.calls.map(([text]) => text).join(''),
 	};
 };
 
@@ -219,7 +223,11 @@ export const runTests = async (
 export const addJestAndVitestProjects = () => {
 	write(
 		'jest-project/package.json',
-		JSON.stringify({ name: 'jest-project', devDependencies: { jest: '*' } }),
+		JSON.stringify({
+			name: 'jest-project',
+			scripts: { test: 'jest' },
+			devDependencies: { jest: '*' },
+		}),
 	);
 	write('jest-project/jest.config.js', 'module.exports = {};\n');
 	write('jest-project/names.test.js', namesTestFile(''));

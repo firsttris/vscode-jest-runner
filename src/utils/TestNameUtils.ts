@@ -38,7 +38,7 @@ export function toTestItemNamePattern(test: {
 	label: string;
 }): string {
 	const testId = test.id;
-	const idMatch = testId?.match(/.*:(?:describe|it):\d+:(.*)$/);
+	const idMatch = testId?.match(/^.*?:(?:describe|it|test):\d+:(.*)$/s);
 	if (idMatch?.[1]) {
 		return toTestNamePattern(idMatch[1]) || '';
 	}
