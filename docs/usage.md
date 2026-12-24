@@ -159,10 +159,10 @@ What each framework needs for the inline view:
 | Jest | none | `coverage-final.json` in `coverageDirectory` (JSON reporter is added to the run) |
 | Vitest | `@vitest/coverage-v8` or `@vitest/coverage-istanbul` installed and `coverage.provider` set | `coverage-final.json` in `reportsDirectory` (JSON reporter is added, also on failure) |
 | Rstest | none | `coverage-final.json` in `reportsDirectory` |
-| Node.js | none, `--experimental-test-coverage` is added | `lcov.info` written by the `lcov` reporter |
+| Node.js | none, `--experimental-test-coverage` is added | a temporary file written by the `lcov` reporter |
 | Bun | none, `bun test --coverage --coverage-reporter=lcov` | `coverage/lcov.info` |
 | Deno | none | `deno coverage --lcov`, converted after the run |
-| Playwright | not supported | — |
+| Playwright | not supported: its tests are skipped with a message | — |
 
 The report directory is read from the config file when set, otherwise `coverage/` next to the config or in the
 workspace folder. Test files and `node_modules` are left out of the view. See [Coverage](internals/coverage.md)

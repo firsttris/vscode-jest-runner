@@ -1,5 +1,5 @@
 import { dirname } from 'node:path';
-import type * as vscode from 'vscode';
+import * as vscode from 'vscode';
 import type { CoverageProvider } from '../coverageProvider';
 import { buildTestArgs } from '../execution/TestArgumentBuilder';
 import { collectTestsByFile } from '../execution/TestCollector';
@@ -14,6 +14,7 @@ jest.mock('vscode', () => ({
 			.fn()
 			.mockReturnValue({ uri: { fsPath: '/workspace' } }),
 	},
+	window: { showWarningMessage: jest.fn() },
 	Uri: {
 		file: jest.fn().mockImplementation((f) => ({ fsPath: f })),
 	},
@@ -75,7 +76,12 @@ const spawnedRuns = () =>
 
 describe('TestRunExecutor grouping', () => {
 	let executor: TestRunExecutor;
-	let run: { started: jest.Mock; failed: jest.Mock; end: jest.Mock };
+	let run: {
+		started: jest.Mock;
+		failed: jest.Mock;
+		skipped: jest.Mock;
+		end: jest.Mock;
+	};
 	let config: Record<string, jest.Mock>;
 	const token = { isCancellationRequested: false } as vscode.CancellationToken;
 	const request = {} as vscode.TestRunRequest;
@@ -93,7 +99,12 @@ describe('TestRunExecutor grouping', () => {
 			structuredResultsProcessed: true,
 		});
 
-		run = { started: jest.fn(), failed: jest.fn(), end: jest.fn() };
+		run = {
+			started: jest.fn(),
+			failed: jest.fn(),
+			skipped: jest.fn(),
+			end: jest.fn(),
+		};
 		config = {
 			// Each package directory is its own project.
 			getTestRunCwd: jest.fn((file: string) => dirname(file)),
@@ -111,6 +122,23 @@ describe('TestRunExecutor grouping', () => {
 			} as any,
 			config as unknown as TestRunnerConfig,
 			{} as CoverageProvider,
+		);
+	});
+
+	it('says that Playwright has no coverage and covers the others', async () => {
+		setRequestedFiles({
+			'/workspace/a.test.ts': 'jest',
+			'/workspace/b.spec.ts': 'playwright',
+		});
+
+		await executor.coverageHandler(request, token);
+
+		expect(spawnedRuns()).toEqual([
+			['jest', ['/workspace/a.test.ts'], '/workspace'],
+		]);
+		expect(run.skipped).toHaveBeenCalledTimes(1);
+		expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
+			'Playwright does not support coverage.',
 		);
 	});
 

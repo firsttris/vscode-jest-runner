@@ -352,7 +352,6 @@ describe('testExecution', () => {
 					mockTestController,
 				);
 
-				expect(args).toContain('--reporter=json');
 				expect(args).toContain('--reporter=default');
 				expect(args.some((a) => a.includes('vitest-reporter.cjs'))).toBe(true);
 			});
@@ -585,7 +584,6 @@ describe('testExecution', () => {
 					'test1',
 					true,
 					[
-						'--reporter=json',
 						'--reporter=default',
 						expect.stringContaining('vitest-reporter.cjs'),
 					],
@@ -704,7 +702,6 @@ describe('testExecution', () => {
 					'test1',
 					true,
 					[
-						'--reporter=json',
 						'--reporter=default',
 						expect.stringContaining('vitest-reporter.cjs'),
 						'--coverage',

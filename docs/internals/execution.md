@@ -129,7 +129,7 @@ tests whose names happen to match the filter. So fully and partially selected fi
 | Strategy | Single file, partially selected | Several files or fully selected |
 |---|---|---|
 | `JestStrategy` | adapter with the joined name pattern `(a\|b\|c)` plus `--json --reporters default --reporters <jest-reporter.cjs>` | all files as escaped regexes, the reporters, `-c` when configured, `-t` only when some file is partial |
-| `VitestStrategy` | adapter plus `--reporter=json --reporter=default --reporter=<vitest-reporter.cjs>` | `run <files> --reporter=... [--config] [-t]` |
+| `VitestStrategy` | adapter plus `--reporter=default --reporter=<vitest-reporter.cjs>` | `run <files> --reporter=... [--config] [-t]` |
 | `RstestStrategy` | adapter plus `--reporter=junit` | `<files> --reporter=junit [--config] [-t]` |
 | `PlaywrightStrategy` | adapter with `-g`; the reporter is passed in the environment variable `PW_TEST_REPORTER`, as `--reporter` would replace the user's | adapter with all files, `-g` only when some file is partial |
 | `NodeTestStrategy` | `--test --test-reporter <node-reporter.mjs> --test-reporter-destination stdout [lcov reporters] --test-name-pattern ^(a\|b)$ <files>` | the same, `--test-name-pattern` only when some file is partial |
@@ -138,7 +138,7 @@ tests whose names happen to match the filter. So fully and partially selected fi
 
 Coverage adds `--coverage --coverageReporters=json` (Jest), `--coverage --coverage.reporter json
 --coverage.reportOnFailure` (Vitest), `--coverage` (Rstest), `--experimental-test-coverage` with an `lcov`
-reporter (Node.js), `--coverage --coverage-reporter=lcov` (Bun) or `--coverage=coverage` (Deno).
+reporter to a temporary file (Node.js), `--coverage --coverage-reporter=lcov` (Bun) or `--coverage=coverage` (Deno).
 
 ### 4. Spawn and stream
 

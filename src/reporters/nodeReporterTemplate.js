@@ -121,6 +121,11 @@ function extractErrorMessage(details) {
 	return parts.length > 0 ? parts.join('\n') : undefined;
 }
 
+// Node reports skipped and todo tests as passed or failed, with the reason or
+// true in these fields.
+const isSkipped = (data) =>
+	data?.skip !== undefined || data?.todo !== undefined;
+
 // Output of a Test Explorer run: what the tests print (Node hands it to the
 // reporters instead of printing it) and a line per finished test.
 function toOutput(event) {
@@ -131,8 +136,11 @@ function toOutput(event) {
 			return data?.message;
 		case 'test:pass':
 		case 'test:fail': {
-			const skipped = data?.skip !== undefined || data?.todo !== undefined;
-			const mark = skipped ? '-' : event.type === 'test:pass' ? '✔' : '✖';
+			const mark = isSkipped(data)
+				? '-'
+				: event.type === 'test:pass'
+					? '✔'
+					: '✖';
 			return `${'  '.repeat(data?.nesting || 0)}${mark} ${data?.name}\n`;
 		}
 		default:
@@ -236,11 +244,21 @@ export default async function* (source) {
 				case 'test:pass': {
 					const data = event.data || {};
 					const duration = data.details?.duration_ms;
-					record(data, 'passed', undefined, duration);
+					record(
+						data,
+						isSkipped(data) ? 'skipped' : 'passed',
+						undefined,
+						duration,
+					);
 					break;
 				}
 				case 'test:fail': {
 					const data = event.data || {};
+					// A failing todo test does not fail the run.
+					if (isSkipped(data)) {
+						record(data, 'skipped');
+						break;
+					}
 					const errorMsg = extractErrorMessage(data.details);
 					const duration = data.details?.duration_ms;
 					record(data, 'failed', errorMsg, duration);

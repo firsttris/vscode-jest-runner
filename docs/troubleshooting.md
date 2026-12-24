@@ -85,7 +85,7 @@ limit, or reduce the output (`--silent`, fewer `console.log`).
   the Test Explorer adds; a `coverageReporters`/`coverage.reporter` setting in the config that drops `json` is
   overridden by the CLI flag. Check `coverageDirectory` / `reportsDirectory`: the log prints the path it tried.
 - Vitest additionally needs `@vitest/coverage-v8` or `@vitest/coverage-istanbul` installed.
-- Node.js / Bun / Deno: `lcov.info` is searched from the test file's directory up to the workspace folder, in
+- Bun / Deno: `lcov.info` is searched from the test file's directory up to the workspace folder, in
   the directory itself and in `coverage/`.
 - Test files and `node_modules` are deliberately not shown.
 

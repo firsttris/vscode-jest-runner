@@ -35,9 +35,11 @@ export function buildTestArgs(
 	collectCoverage: boolean,
 	jestConfig: TestRunnerConfig,
 	testController: vscode.TestController,
+	/** Where Node.js writes its coverage report. */
+	lcovPath?: string,
 ): string[] {
 	const strategies: Record<TestFrameworkName, TestArgumentStrategy> = {
-		'node-test': new NodeTestStrategy(jestConfig, testController),
+		'node-test': new NodeTestStrategy(jestConfig, testController, lcovPath),
 		bun: new BunTestStrategy(jestConfig),
 		deno: new DenoTestStrategy(jestConfig, testController),
 		vitest: new VitestStrategy(jestConfig, testController),
@@ -171,6 +173,14 @@ class NodeTestStrategy
 	extends JestLikeStrategy
 	implements TestArgumentStrategy
 {
+	constructor(
+		jestConfig: TestRunnerConfig,
+		testController: vscode.TestController,
+		private readonly lcovPath = 'lcov.info',
+	) {
+		super(jestConfig, testController);
+	}
+
 	build(
 		allFiles: string[],
 		testsByFile: Map<string, vscode.TestItem[]>,
@@ -194,7 +204,7 @@ class NodeTestStrategy
 
 		if (collectCoverage) {
 			args.push('--test-reporter', 'lcov');
-			args.push('--test-reporter-destination', 'lcov.info');
+			args.push('--test-reporter-destination', quote(this.lcovPath));
 			args.push('--experimental-test-coverage');
 		}
 
@@ -319,7 +329,6 @@ class VitestStrategy extends JestLikeStrategy implements TestArgumentStrategy {
 
 			const extraArgs = [
 				...additionalArgs,
-				'--reporter=json',
 				'--reporter=default',
 				`--reporter=${reporters.vitest}`,
 			];
@@ -342,7 +351,6 @@ class VitestStrategy extends JestLikeStrategy implements TestArgumentStrategy {
 		const args = [
 			'run',
 			...normalizedFiles,
-			'--reporter=json',
 			'--reporter=default',
 			`--reporter=${reporters.vitest}`,
 		];

@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import * as fs from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as vscode from 'vscode';
 import {
@@ -17,6 +18,7 @@ import {
 	logTestExecution,
 	runsInWindowsShell,
 } from '../execution/TestProcessRunner';
+import { supportsAction, UnsupportedActionError } from '../frameworks';
 import { getReporterPaths } from '../reporters/reporterPaths';
 import type { TestFrameworkName } from '../testDetection/frameworkDefinitions';
 import { getTestFrameworkForFile } from '../testDetection/testFileDetection';
@@ -178,6 +180,18 @@ export class TestRunExecutor {
 		token: vscode.CancellationToken,
 		run: vscode.TestRun,
 	): Promise<void> {
+		if (collectCoverage && !supportsAction(context.framework, 'coverage')) {
+			const { message } = new UnsupportedActionError(
+				context.framework,
+				'coverage',
+			);
+			vscode.window.showWarningMessage(message);
+			for (const test of context.allTests) {
+				run.skipped(test);
+			}
+			return;
+		}
+
 		this.cleanupBunCoverage(context.framework, collectCoverage, context.cwd);
 
 		await this.runContextProcess(
@@ -302,6 +316,12 @@ export class TestRunExecutor {
 
 		const testCommand = this.testRunnerConfig.getTestCommand(allFiles[0]);
 
+		// Not in the project, where it would be left behind.
+		const lcovPath =
+			framework === 'node-test' && collectCoverage
+				? join(tmpdir(), `vscode-jest-runner-${sessionId}-lcov.info`)
+				: undefined;
+
 		const args = buildTestArgs(
 			allFiles,
 			testsByFile,
@@ -310,6 +330,7 @@ export class TestRunExecutor {
 			collectCoverage,
 			this.testRunnerConfig,
 			this.testController,
+			lcovPath,
 		);
 
 		if (
@@ -390,6 +411,7 @@ export class TestRunExecutor {
 					framework,
 					configPath,
 					allFiles.length > 0 ? allFiles[0] : undefined,
+					lcovPath ? { path: lcovPath, baseDir: cwd } : undefined,
 				);
 			}
 		}
@@ -596,14 +618,20 @@ export class TestRunExecutor {
 		framework: TestFrameworkName = 'jest',
 		configPath?: string,
 		testFilePath?: string,
+		lcovReport?: { path: string; baseDir: string },
 	): Promise<void> {
 		try {
-			const coverageMap = await this.coverageProvider.readCoverageFromFile(
-				workspaceFolder,
-				framework,
-				configPath,
-				testFilePath,
-			);
+			const coverageMap = lcovReport
+				? await this.coverageProvider.readLcovCoverage(
+						lcovReport.path,
+						lcovReport.baseDir,
+					)
+				: await this.coverageProvider.readCoverageFromFile(
+						workspaceFolder,
+						framework,
+						configPath,
+						testFilePath,
+					);
 
 			if (!coverageMap) {
 				logInfo(
@@ -622,6 +650,8 @@ export class TestRunExecutor {
 			}
 		} catch (error) {
 			logError('Failed to process coverage data', error);
+		} finally {
+			if (lcovReport) fs.rmSync(lcovReport.path, { force: true });
 		}
 	}
 }

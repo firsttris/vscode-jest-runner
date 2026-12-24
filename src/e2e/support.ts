@@ -12,6 +12,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { cacheManager } from '../cache/CacheManager';
+import { CoverageProvider } from '../coverageProvider';
 import {
 	CancellationTokenSource,
 	type TestController,
@@ -195,15 +196,19 @@ export const runTests = async (
 	controller: TestController,
 	include: TestItem[],
 	token = new CancellationTokenSource().token,
+	collectCoverage = false,
 ) => {
 	const run = new TestRun();
 	controller.createTestRun.mockReturnValue(run);
 	const executor = new TestRunExecutor(
 		controller as any,
 		new TestRunnerConfig(),
-		{} as any,
+		new CoverageProvider(),
 	);
-	await executor.runHandler({ include, exclude: [] } as any, token as any);
+	const request = { include, exclude: [] } as any;
+	await (collectCoverage
+		? executor.coverageHandler(request, token as any)
+		: executor.runHandler(request, token as any));
 	return {
 		passed: labels(run.passed),
 		failed: labels(run.failed),
@@ -214,6 +219,9 @@ export const runTests = async (
 		messages: run.failed.mock.calls.map(([, message]) => message.message),
 		failures: Object.fromEntries(
 			run.failed.mock.calls.map(([test, message]) => [test.label, message]),
+		),
+		coveredFiles: run.addCoverage.mock.calls.map(([coverage]) =>
+			path.basename(coverage.uri.fsPath),
 		),
 		output: run.appendOutput.mock.calls.map(([text]) => text).join(''),
 	};

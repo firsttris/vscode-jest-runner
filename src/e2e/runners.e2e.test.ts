@@ -72,6 +72,24 @@ it(\`is \${dynamic}\`, ran('dynamic'));
 		);
 	}
 
+	write(
+		'node-project/skipped.test.mjs',
+		`import { it } from 'node:test';
+it('runs', () => {});
+it.skip('is skipped', () => {});
+it.todo('is a todo');
+it('fails but is a todo', { todo: true }, () => { throw new Error('later'); });
+`,
+	);
+	write('node-project/lib/add.mjs', 'export const add = (a, b) => a + b;\n');
+	write(
+		'node-project/lib/add.test.mjs',
+		`import { it } from 'node:test';
+import { add } from './add.mjs';
+it('adds', () => { add(1, 2); });
+`,
+	);
+
 	const expectDiffs = `
 it('object', () => { expect({ a: 'y', b: [1] }).toEqual({ a: 'x', b: [1] }); });
 it('string', () => { expect('line\\na').toBe('line\\nb'); });
@@ -213,6 +231,19 @@ describe.each([
 	});
 });
 
+describe('Test Explorer runs of vitest', () => {
+	it('leave no report in the project', async () => {
+		const controller = new TestController('e2e', 'e2e');
+		const report = path.join(root, 'vitest-project/.vitest');
+		fs.rmSync(report, { recursive: true, force: true });
+		await runTests(controller, [
+			discover(controller, 'vitest-project/logs.test.js'),
+		]);
+
+		expect(fs.existsSync(report)).toBe(false);
+	});
+});
+
 describe('Test Explorer runs of node:test', () => {
 	const file = 'node-project/names.test.mjs';
 	const ranFile = () => path.join(root, 'node-project/ran.txt');
@@ -243,6 +274,38 @@ describe('Test Explorer runs of node:test', () => {
 		withLogs(() => {
 			expect(readIfExists(ranFile())).toBe(ran);
 			expect(outcome.passed).toHaveLength(ids.length);
+		});
+	});
+
+	it('reports skipped and todo tests as skipped', async () => {
+		const controller = new TestController('e2e', 'e2e');
+		const outcome = await runTests(controller, [
+			discover(controller, 'node-project/skipped.test.mjs'),
+		]);
+
+		withLogs(() => {
+			expect(outcome).toMatchObject({
+				passed: ['runs'],
+				failed: [],
+				skipped: ['fails but is a todo', 'is a todo', 'is skipped'],
+			});
+		});
+	});
+
+	it('shows coverage without leaving the report in the project', async () => {
+		const controller = new TestController('e2e', 'e2e');
+		const { coveredFiles } = await runTests(
+			controller,
+			[discover(controller, 'node-project/lib/add.test.mjs')],
+			undefined,
+			true,
+		);
+
+		withLogs(() => {
+			expect(coveredFiles).toEqual(['add.mjs']);
+			expect(fs.existsSync(path.join(root, 'node-project/lcov.info'))).toBe(
+				false,
+			);
 		});
 	});
 

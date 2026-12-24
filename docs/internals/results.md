@@ -94,7 +94,7 @@ suppressed), `processTestResults(output, tests, run, framework, sessionId)` choo
 | Framework | Parser | Source |
 |---|---|---|
 | node-test | `tapParser.parseTapOutput` | TAP output: `# Subtest:` nesting, `ok`/`not ok` lines, `# SKIP`/`# TODO` directives, YAML diagnostics with `error`, `expected`, `actual`, `location` |
-| vitest | `OutputParser.parseVitestOutput` | the `--reporter=json` output, already in the Jest shape (Vitest mimics it) |
+| vitest | `OutputParser.parseVitestOutput` | JSON output in the Jest shape, if the user's run options add `--reporter=json` |
 | bun, deno, rstest | `junitParser.parseJUnitXML` | JUnit XML (Bun and Deno write a file that the executor appended to the output): `<testcase name file/classname>`, `<failure>`, `<skipped>`; names containing `>` are split into ancestors and title |
 | jest and anything else | `OutputParser.parseJestOutput` | the `--json` output, found by brace matching from `{"numFailedTestSuites"`, `{"testResults"` or `{"numTotalTestSuites"` even when logs surround it |
 
