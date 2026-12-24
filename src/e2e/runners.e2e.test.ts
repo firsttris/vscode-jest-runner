@@ -160,6 +160,28 @@ it(\`is \${dynamic}\`, ran('dynamic'));
 		);
 	}
 
+	const expectDiffs = `
+it('object', () => { expect({ a: 'y', b: [1] }).toEqual({ a: 'x', b: [1] }); });
+it('string', () => { expect('line\\na').toBe('line\\nb'); });
+it('negated', () => { expect({ a: 1 }).not.toEqual({ a: 1 }); });
+it('error', () => { throw new Error('boom'); });
+`;
+	write('jest-project/diff.test.js', expectDiffs);
+	write(
+		'vitest-project/diff.test.js',
+		`import { expect, it } from 'vitest';${expectDiffs}`,
+	);
+	write(
+		'node-project/diff.test.mjs',
+		`import assert from 'node:assert/strict';
+import { it } from 'node:test';
+it('object', () => { assert.deepEqual({ a: 'y', b: [1] }, { a: 'x', b: [1] }); });
+it('string', () => { assert.equal('line\\na', 'line\\nb'); });
+it('negated', () => { assert.notDeepEqual({ a: 1 }, { a: 1 }); });
+it('error', () => { throw new Error('boom'); });
+`,
+	);
+
 	// The same workspace opened through a symlink (as /var on macOS, which
 	// links to /private/var), while runners report the resolved paths.
 	linkedRoot = path.join(path.dirname(root), 'linked workspace');
@@ -272,6 +294,9 @@ const runTests = async (
 		failedInFiles: inFiles(run.failed),
 		skipped: labels(run.skipped),
 		messages: run.failed.mock.calls.map(([, message]) => message.message),
+		failures: Object.fromEntries(
+			run.failed.mock.calls.map(([test, message]) => [test.label, message]),
+		),
 		output: run.appendOutput.mock.calls.map(([text]) => text).join(''),
 	};
 };
@@ -359,6 +384,35 @@ describe.each([
 			expect(output).not.toContain('@@JTR');
 			expect(output).not.toContain('"numTotalTests"');
 			expect(output).not.toMatch(/[^\r]\n/);
+		});
+	});
+});
+
+describe.each([
+	['jest', 'jest-project/diff.test.js', "a: 'x'"],
+	['vitest', 'vitest-project/diff.test.js', '"a": "x"'],
+	['node:test', 'node-project/diff.test.mjs', "a: 'x'"],
+])('Test Explorer diffs of %s', (_framework, file, expected) => {
+	it('shows expected and actual value of a failed comparison only', async () => {
+		const controller = new TestController('e2e', 'e2e');
+		const { failures } = await runTests(controller, [
+			discover(controller, file),
+		]);
+
+		withLogs(() => {
+			expect(failures.object.expectedOutput).toContain(expected);
+			expect(failures.object.actualOutput).toContain(
+				expected.replace('x', 'y'),
+			);
+			expect(failures.object.message).toBeTruthy();
+			expect(failures.string).toMatchObject({
+				expectedOutput: 'line\nb',
+				actualOutput: 'line\na',
+			});
+			for (const name of ['negated', 'error']) {
+				expect(failures[name].message).toBeTruthy();
+				expect(failures[name].expectedOutput).toBeUndefined();
+			}
 		});
 	});
 });

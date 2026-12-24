@@ -45,7 +45,7 @@ Set `"jestrunner.enableCodeLens": false` to hide the actions when you only use t
 
 With `"jestrunner.enableTestExplorer": true` the **Testing** view shows a tree: workspace folder, folders,
 files, `describe` blocks and tests. Each node has run, debug and coverage buttons; failures show their message at
-the failing line in the editor, and a file that fails to even load (an import error) shows the error on all of
+the failing line in the editor (Jest, Vitest and `node:test` comparisons as a diff of expected and actual), and a file that fails to even load (an import error) shows the error on all of
 its tests instead of leaving them silently skipped.
 
 Profiles in the view:

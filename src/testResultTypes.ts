@@ -5,6 +5,8 @@ export interface JestAssertionResult {
 	status: 'passed' | 'failed' | 'skipped' | 'pending' | 'todo';
 	duration?: number;
 	failureMessages?: string[];
+	/** The compared values as text, when the failure has exactly one pair. */
+	diff?: { expected: string; actual: string };
 	location?: { line: number; column: number } | null;
 }
 

@@ -305,6 +305,35 @@ console output
 			expect(run.skipped).not.toHaveBeenCalled();
 		});
 
+		it('should show the compared values of a failure as a diff', () => {
+			const failure = { status: 'failed', failureMessages: ['not equal'] };
+			const output = JSON.stringify({
+				testResults: [
+					{
+						assertionResults: [
+							{
+								...failure,
+								title: 'test1',
+								diff: { expected: '1', actual: '2' },
+							},
+							{ ...failure, title: 'test2' },
+						],
+					},
+				],
+			});
+
+			processTestResults(output, tests as any, run as any, 'jest');
+
+			const messages = (run.failed as jest.Mock).mock.calls.map(([, m]) => m);
+			expect(messages[0]).toMatchObject({
+				message: 'not equal',
+				expectedOutput: '1',
+				actualOutput: '2',
+			});
+			expect(messages[1].message).toBe('not equal');
+			expect(messages[1].expectedOutput).toBeUndefined();
+		});
+
 		it('should process results from multiple files', () => {
 			const output = JSON.stringify({
 				testResults: [

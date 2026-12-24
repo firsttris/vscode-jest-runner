@@ -24,6 +24,60 @@ function emit(type, payload) {
 	} catch (_err) {}
 }
 
+// Longer values would flood the message and make the diff editor slow.
+const MAX_DIFF_LENGTH = 100000;
+
+/** Both values as text for the diff editor, if that shows a difference. */
+function toDiff(expected, actual, inspect) {
+	const format = (value) =>
+		inspect(value, {
+			depth: 20,
+			sorted: true,
+			compact: false,
+			customInspect: false,
+			maxArrayLength: 1000,
+			maxStringLength: null,
+		});
+	const strings = typeof expected === 'string' && typeof actual === 'string';
+	const diff = strings
+		? { expected, actual }
+		: { expected: format(expected), actual: format(actual) };
+	return isUsefulDiff(diff) ? diff : undefined;
+}
+
+// Values may lose what sets them apart on their way out of the test process.
+function isUsefulDiff({ expected, actual }) {
+	return (
+		expected !== actual &&
+		expected.length <= MAX_DIFF_LENGTH &&
+		actual.length <= MAX_DIFF_LENGTH
+	);
+}
+
+const EQUALITY_OPERATORS = [
+	'==',
+	'equal',
+	'deepEqual',
+	'strictEqual',
+	'deepStrictEqual',
+];
+
+function extractDiff(details, inspect) {
+	const cause = details?.error?.cause;
+	if (
+		!inspect ||
+		cause?.code !== 'ERR_ASSERTION' ||
+		!EQUALITY_OPERATORS.includes(cause.operator)
+	) {
+		return undefined;
+	}
+	try {
+		return toDiff(cause.expected, cause.actual, inspect);
+	} catch (_err) {
+		return undefined;
+	}
+}
+
 function extractErrorMessage(details) {
 	if (!details) return undefined;
 
@@ -87,6 +141,7 @@ function toOutput(event) {
 }
 
 export default async function* (source) {
+	const { inspect } = await import('node:util');
 	const assertions = [];
 	const files = new Map();
 
@@ -133,6 +188,8 @@ export default async function* (source) {
 			status,
 			duration,
 			failureMessages,
+			diff:
+				status === 'failed' ? extractDiff(test?.details, inspect) : undefined,
 			location,
 		};
 
