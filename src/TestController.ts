@@ -6,7 +6,7 @@ import { TestFileWatcher } from './testController/TestFileWatcher';
 import { TestRunExecutor } from './testController/TestRunExecutor';
 import type { DetectionWatcher } from './testDetection/DetectionWatcher';
 import { testFileCache } from './testDetection/testFileCache';
-import { discoverTests } from './testDiscovery';
+import { discoverTests, parseUnparsedFiles } from './testDiscovery';
 import { TestRunnerConfig } from './testRunnerConfig';
 
 export class JestTestController {
@@ -43,8 +43,12 @@ export class JestTestController {
 			this.detectionWatcher.sourceFiles,
 		);
 
-		this.testController.resolveHandler = async () => {
-			await this.ensureTestsDiscovered();
+		this.testController.resolveHandler = async (item) => {
+			if (item) {
+				await parseUnparsedFiles([item], this.testController);
+			} else {
+				await this.ensureTestsDiscovered();
+			}
 		};
 
 		this.setupRunProfiles();
@@ -56,7 +60,7 @@ export class JestTestController {
 			'Run',
 			vscode.TestRunProfileKind.Run,
 			async (request, token) => {
-				await this.ensureTestsDiscovered();
+				await this.prepareRun(request, token);
 				return this.testRunExecutor.runHandler(request, token);
 			},
 			true,
@@ -76,7 +80,7 @@ export class JestTestController {
 			'Coverage',
 			vscode.TestRunProfileKind.Coverage,
 			async (request, token) => {
-				await this.ensureTestsDiscovered();
+				await this.prepareRun(request, token);
 				return this.testRunExecutor.coverageHandler(request, token);
 			},
 			true,
@@ -89,10 +93,27 @@ export class JestTestController {
 			'Update Snapshots',
 			vscode.TestRunProfileKind.Run,
 			async (request, token) => {
-				await this.ensureTestsDiscovered();
+				await this.prepareRun(request, token);
 				return this.testRunExecutor.runHandler(request, token, ['-u']);
 			},
 			false,
+		);
+	}
+
+	/** Runs report to the items of the tests, so their files must be parsed. */
+	private async prepareRun(
+		request: vscode.TestRunRequest,
+		token: vscode.CancellationToken,
+	): Promise<void> {
+		await this.ensureTestsDiscovered();
+
+		const all: vscode.TestItem[] = [];
+		this.testController.items.forEach((item) => void all.push(item));
+		await parseUnparsedFiles(
+			request.include ?? all,
+			this.testController,
+			request.exclude,
+			token,
 		);
 	}
 
@@ -161,6 +182,7 @@ export class JestTestController {
 				);
 			}
 		}
+		this.fileWatcher.addOpenDocuments();
 		this.didFullDiscovery = true;
 	}
 

@@ -6,6 +6,7 @@ import {
 	findFileTestItem,
 	findFolderTestItem,
 	getOrCreateFileTestItem,
+	isUnparsedFile,
 	parseTestsInFile,
 } from '../testDiscovery';
 
@@ -39,7 +40,7 @@ export class TestFileWatcher {
 				vscode.workspace.getWorkspaceFolder(uri),
 				uri.fsPath,
 			);
-			if (item) {
+			if (item && !isUnparsedFile(item)) {
 				this.reparse(uri.fsPath, item);
 			}
 		});
@@ -54,7 +55,9 @@ export class TestFileWatcher {
 				workspaceFolder,
 				uri.fsPath,
 			);
-			parseTestsInFile(uri.fsPath, testItem, this.testController);
+			if (!isUnparsedFile(testItem)) {
+				this.reparse(uri.fsPath, testItem);
+			}
 		});
 
 		const onDelete = this.sourceFiles.onDidDelete((uri) => {
@@ -110,7 +113,11 @@ export class TestFileWatcher {
 		});
 
 		this.disposables.push(openHandler);
+		this.addOpenDocuments();
+	}
 
+	/** Open test files show their run buttons, so their tests are parsed. */
+	public addOpenDocuments(): void {
 		vscode.workspace.textDocuments.forEach((document) => {
 			const filePath = document.uri.fsPath;
 			if (testFileCache.isTestFile(filePath)) {
@@ -123,7 +130,9 @@ export class TestFileWatcher {
 						workspaceFolder,
 						filePath,
 					);
-					parseTestsInFile(filePath, testItem, this.testController);
+					if (isUnparsedFile(testItem)) {
+						parseTestsInFile(filePath, testItem, this.testController);
+					}
 				}
 			}
 		});

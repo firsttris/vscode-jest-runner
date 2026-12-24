@@ -49,6 +49,9 @@ files, `describe` blocks and tests. Each node has run, debug and coverage button
 the failing line in the editor (Jest, Vitest and `node:test` comparisons as a diff of expected and actual), and a file that fails to even load (an import error) shows the error on all of
 its tests instead of leaving them silently skipped.
 
+The tests of a file are read when you expand it, run it or open it in the editor, which keeps large projects fast.
+The filter box of the view therefore finds file names at once, but the tests of a file only from then on.
+
 Profiles in the view:
 
 | Profile | What it does |

@@ -430,6 +430,9 @@ describe('JestTestController - test discovery', () => {
 		const mockTestController = mockResults[mockResults.length - 1].value;
 
 		await mockTestController.resolveHandler();
+		await mockTestController.resolveHandler(
+			mockTestController.items.get('/workspace/error.test.ts'),
+		);
 
 		expect(logErrorSpy).toHaveBeenCalledWith(
 			expect.stringContaining('Error parsing tests in'),

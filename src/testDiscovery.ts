@@ -18,26 +18,56 @@ export async function discoverTests(
 	const testFiles = await findTestFiles(workspaceFolder.uri.fsPath, jestConfig);
 
 	for (const [index, file] of testFiles.entries()) {
-		// Parsing is synchronous; yield now and then so a large workspace does
-		// not block the extension host for the whole discovery.
 		if (index > 0 && index % FILES_PER_BATCH === 0) {
 			await yieldToEventLoop();
 		}
 
-		const testItem = getOrCreateFileTestItem(
-			testController,
-			workspaceFolder,
-			file,
-		);
-
-		parseTestsInFile(file, testItem, testController);
+		getOrCreateFileTestItem(testController, workspaceFolder, file);
 	}
 }
 
+/**
+ * Files are handled synchronously; yielding between batches keeps a large
+ * workspace from blocking the extension host.
+ */
 const FILES_PER_BATCH = 50;
 
 const yieldToEventLoop = (): Promise<void> =>
 	new Promise((resolve) => setImmediate(resolve));
+
+/**
+ * File items are created without their tests, which are parsed once needed:
+ * when the item is expanded, run or open in an editor.
+ */
+export const isUnparsedFile = (item: vscode.TestItem): boolean =>
+	item.canResolveChildren;
+
+/** Parses the unparsed files in `items` and below them, except `exclude`. */
+export async function parseUnparsedFiles(
+	items: Iterable<vscode.TestItem>,
+	testController: vscode.TestController,
+	exclude: readonly vscode.TestItem[] = [],
+	token?: vscode.CancellationToken,
+): Promise<void> {
+	const files: vscode.TestItem[] = [];
+	const collect = (item: vscode.TestItem) => {
+		if (exclude.includes(item)) return;
+		if (isUnparsedFile(item)) files.push(item);
+		else item.children.forEach(collect);
+	};
+	for (const item of items) collect(item);
+
+	for (const [index, file] of files.entries()) {
+		if (index > 0 && index % FILES_PER_BATCH === 0) {
+			await yieldToEventLoop();
+			if (token?.isCancellationRequested) return;
+		}
+		// The yield may have let another run or an opened editor parse it.
+		if (file.uri && isUnparsedFile(file)) {
+			parseTestsInFile(file.uri.fsPath, file, testController);
+		}
+	}
+}
 
 export function getOrCreateFolderTestItem(
 	testController: vscode.TestController,
@@ -143,6 +173,7 @@ export function getOrCreateFileTestItem(
 	}
 
 	const testItem = testController.createTestItem(filePath, label, fileUri);
+	testItem.canResolveChildren = true;
 	if (parentItem) {
 		parentItem.children.add(testItem);
 	} else {
@@ -157,6 +188,7 @@ export function parseTestsInFile(
 	parentItem: vscode.TestItem,
 	testController: vscode.TestController,
 ): void {
+	parentItem.canResolveChildren = false;
 	try {
 		const testFile = parseTestFile(filePath);
 

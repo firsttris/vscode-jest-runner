@@ -4,7 +4,7 @@ import * as path from 'node:path';
 import * as vscode from 'vscode';
 import * as parser from '../parser';
 import { testFileCache } from '../testDetection/testFileCache';
-import { getOrCreateFileTestItem } from '../testDiscovery';
+import { getOrCreateFileTestItem, parseTestsInFile } from '../testDiscovery';
 import {
 	setupTestController,
 	type TestControllerSetup,
@@ -58,7 +58,7 @@ describe('JestTestController - file watcher', () => {
 		const mockTestController = (vscode.tests.createTestController as jest.Mock)
 			.mock.results[0].value;
 		const testFilePath = path.join('/workspace', 'src', 'nested.test.ts');
-		getOrCreateFileTestItem(
+		const item = getOrCreateFileTestItem(
 			mockTestController,
 			setup.mockWorkspaceFolder,
 			testFilePath,
@@ -70,6 +70,12 @@ describe('JestTestController - file watcher', () => {
 			.mockReturnValue(setup.mockWorkspaceFolder);
 		(parser.parseTestFile as jest.Mock).mockClear();
 
+		// Nobody has looked at its tests yet.
+		changeCallback(vscode.Uri.file(testFilePath));
+		expect(parser.parseTestFile).not.toHaveBeenCalled();
+
+		parseTestsInFile(testFilePath, item, mockTestController);
+		(parser.parseTestFile as jest.Mock).mockClear();
 		changeCallback(vscode.Uri.file(testFilePath));
 
 		expect(parser.parseTestFile).toHaveBeenCalledWith(testFilePath);

@@ -13,7 +13,7 @@ disposes it when the setting is switched off. The constructor wires up:
 flowchart TB
   TC["JestTestController<br/>vscode.tests.createTestController('jestVitestTestController')"]
   TC --> RP["run profiles<br/>Run · Debug · Coverage · Update Snapshots"]
-  TC --> RH["resolveHandler → ensureTestsDiscovered"]
+  TC --> RH["resolveHandler → ensureTestsDiscovered,<br/>or parse the expanded file"]
   TC --> TRE["TestRunExecutor<br/>Run, Coverage"]
   TC --> DH["DebugHandler<br/>Debug"]
   TC --> FW["TestFileWatcher<br/>files created / changed / deleted / opened / saved"]
@@ -30,7 +30,8 @@ flowchart TB
 | Update Snapshots | `Run` | `TestRunExecutor.runHandler` with `['-u']`, translated per framework | no |
 
 Every handler first awaits `ensureTestsDiscovered()`, so a run requested before the first scan (or during a
-refresh) sees the complete tree.
+refresh) sees all files. All but Debug then parse the requested files that are not parsed yet (`prepareRun`),
+since results are reported to the items of the tests. Debug starts a whole file without needing its tests.
 
 ## Discovery
 
@@ -43,12 +44,17 @@ refresh) sees the complete tree.
 2. For each test file, `getOrCreateFileTestItem` creates the **folder chain** (`getOrCreateFolderTestItem`,
    one item per directory level, id = absolute path) and the **file item** (id = absolute path, label = base
    name).
-3. `parseTestsInFile` parses the file (see [Test File Parsing](test-parsing.md)) and `processTestNodes` adds
-   one item per `describe`/`it`: id `<file>:<type>:<line>:<full name>`, label = the (cleaned) name, `range`
-   from the node position, tag `suite` or `test`. Children are nested under their `describe`.
+3. `parseTestsInFile` parses the file (see [Test File Parsing](test-parsing.md)), sets
+   `canResolveChildren = false`, and `processTestNodes` adds one item per `describe`/`it`: id
+   `<file>:<type>:<line>:<full name>`, label = the (cleaned) name, `range` from the node position, tag `suite` or
+   `test`. Children are nested under their `describe`.
 
-The tree is therefore: workspace folder → folders → file → describe → test. Folder and file items carry
-`canResolveChildren = false`; the whole tree is built eagerly.
+Step 3 is not part of the scan. A file item starts with `canResolveChildren = true`, and its tests are parsed when
+the item is expanded (`resolveHandler`), before a run that includes it, and for files open in an editor, so that their
+run buttons show. A project with thousands of test files is therefore listed without parsing them.
+
+The tree is therefore: folders → file → describe → test. The text filter of the Testing view only finds tests of
+files that have been parsed.
 
 ### Refresh coordination
 
@@ -64,12 +70,12 @@ invalidated the [detection caches](test-detection.md#the-caches) when these hand
 
 | Event | Action |
 |---|---|
-| file changed on disk | if it has an item, re-parse (`reparse`) |
-| file created | if it is a test file, create its item and parse it |
+| file changed on disk | if it has an item with parsed tests, re-parse (`reparse`) |
+| file created | if it is a test file, create its item |
 | file deleted | remove the item from the root and from its folder item |
 | document opened | if it is a test file without children yet, create and parse |
 | document saved | create the item if missing, re-parse |
-| extension start | parse every already open test document |
+| extension start, refresh | parse every open test document |
 
 `reparse` compares the file's modification time with the one it last parsed: a save fires both the save event
 and the file system watcher, and the second one finds the file unchanged and does nothing. Re-parsing replaces
