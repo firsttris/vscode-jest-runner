@@ -45,7 +45,7 @@ Set `"jestrunner.enableCodeLens": false` to hide the actions when you only use t
 
 With `"jestrunner.enableTestExplorer": true` the **Testing** view shows a tree: workspace folder, folders,
 files, `describe` blocks and tests. Each node has run, debug and coverage buttons; failures show their message at
-the failing line in the editor, and a file that fails to even load (an import error) shows the error on all of
+the failing line in the editor (Jest, Vitest and `node:test` comparisons as a diff of expected and actual), and a file that fails to even load (an import error) shows the error on all of
 its tests instead of leaving them silently skipped.
 
 Profiles in the view:
@@ -165,6 +165,6 @@ Terminal runs (CodeLens, context menu, commands) show the full output of the tes
 `jest` or `vitest`. The terminal is reused as long as the framework, working directory and environment stay the
 same. With `"jestrunner.preserveEditorFocus": true` the terminal opens without stealing focus.
 
-Test Explorer runs show the runner output in the **Test Results** panel. Diagnostics from Jest Runner itself,
+Test Explorer runs show the runner output, `console.log` included, live in the **Test Results** panel. Diagnostics from Jest Runner itself,
 such as which config was parsed or which command was started, go to the **Jest Runner** output channel; set
 `"jestrunner.enableDebugLogs": true` for the verbose version.

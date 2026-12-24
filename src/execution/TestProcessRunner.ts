@@ -1,6 +1,9 @@
 import { type ChildProcess, spawn } from 'node:child_process';
 import * as vscode from 'vscode';
-import { extractStructuredMessages } from '../reporting/structuredOutput';
+import {
+	detectPrintedReports,
+	RunnerOutputStream,
+} from '../reporting/runnerOutput';
 import { processTestResultsFromParsed } from '../testResultProcessor';
 import type { JestResults } from '../testResultTypes';
 import { logDebug, logInfo } from '../utils/Logger';
@@ -68,6 +71,8 @@ function spawnTestProcess(
 		cwd,
 		env: resolvedCommand.env,
 		shell: resolvedCommand.shell,
+		// Its own process group, so killProcessTree reaches all descendants.
+		detached: !isWindows(),
 	});
 	// Decode as a stream so multi-byte UTF-8 characters split across
 	// chunk boundaries are not garbled.
@@ -76,21 +81,53 @@ function spawnTestProcess(
 	return child;
 }
 
+/** How long a cancelled runner may take to end before it is killed. */
+const KILL_GRACE_PERIOD_MS = 3000;
+
+/** Signals the process group of `child`; false when it has ended. */
+function signalProcessGroup(pid: number, signal: NodeJS.Signals): boolean {
+	try {
+		process.kill(-pid, signal);
+		return true;
+	} catch {
+		return false;
+	}
+}
+
 /**
+ * kill() only ends the direct child, which may be a package manager or a
+ * shell that leaves the runner behind. On Linux and macOS the whole process
+ * group is asked to end, then killed if it does not.
+ *
  * On Windows, kill() only ends the direct child: cmd.exe for .cmd shims such
  * as npx, or the runner without its workers. taskkill /T ends the whole tree.
  */
 function killProcessTree(child: ChildProcess): void {
-	if (!isWindows() || child.pid === undefined) {
+	const { pid } = child;
+	if (pid === undefined) {
 		child.kill();
 		return;
 	}
 
-	const taskkill = spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], {
+	if (!isWindows()) {
+		if (signalProcessGroup(pid, 'SIGTERM')) {
+			setTimeout(
+				() => signalProcessGroup(pid, 'SIGKILL'),
+				KILL_GRACE_PERIOD_MS,
+			).unref();
+		}
+		return;
+	}
+
+	const taskkill = spawn('taskkill', ['/pid', String(pid), '/T', '/F'], {
 		windowsHide: true,
 	});
 	taskkill.on('error', () => child.kill());
 }
+
+const showOutput = (run: vscode.TestRun, text: string): void => {
+	if (text) run.appendOutput(text);
+};
 
 export function executeTestCommandFast(
 	command: string,
@@ -115,6 +152,8 @@ export function executeTestCommandFast(
 		let stderr = '';
 		let cancellationListener: vscode.Disposable | undefined;
 		let settled = false;
+		const stdoutStream = new RunnerOutputStream();
+		const stderrStream = new RunnerOutputStream();
 
 		// 'error', 'close' and cancellation can all fire for the same process;
 		// only the first one may report a result.
@@ -122,18 +161,20 @@ export function executeTestCommandFast(
 			if (settled) return;
 			settled = true;
 			cancellationListener?.dispose();
+			showOutput(run, stdoutStream.flush());
+			showOutput(run, stderrStream.flush());
 			report();
 			resolve();
 		};
 
 		jestProcess.stdout?.on('data', (chunk: string) => {
 			stdout += chunk;
-			run.appendOutput(chunk.replace(/\n/g, '\r\n'));
+			if (!settled) showOutput(run, stdoutStream.push(chunk).text);
 		});
 
 		jestProcess.stderr?.on('data', (chunk: string) => {
 			stderr += chunk;
-			run.appendOutput(chunk.replace(/\n/g, '\r\n'));
+			if (!settled) showOutput(run, stderrStream.push(chunk).text);
 		});
 
 		jestProcess.on('error', (error) => {
@@ -203,7 +244,12 @@ export function executeTestCommand(
 
 		let stdout = '';
 		let stderr = '';
-		let parseBuffer = '';
+		const reports = detectPrintedReports(args);
+		const stdoutStream = new RunnerOutputStream<JestResults>(
+			sessionId,
+			reports,
+		);
+		const stderrStream = new RunnerOutputStream(sessionId, reports);
 		let lastStructured: JestResults | undefined;
 		let cancellationListener: vscode.Disposable | undefined;
 		let settled = false;
@@ -214,6 +260,8 @@ export function executeTestCommand(
 			if (settled) return;
 			settled = true;
 			cancellationListener?.dispose();
+			showOutput(run, stdoutStream.flush());
+			showOutput(run, stderrStream.flush());
 			report?.();
 			resolve(result);
 		};
@@ -247,13 +295,9 @@ export function executeTestCommand(
 			}
 
 			stdout += chunk;
-			parseBuffer += chunk;
 
-			const { messages, remaining } = extractStructuredMessages<JestResults>(
-				parseBuffer,
-				sessionId,
-			);
-			parseBuffer = remaining;
+			const { messages, text } = stdoutStream.push(chunk);
+			showOutput(run, text);
 
 			messages.forEach((msg) => {
 				if (msg.type === 'results') {
@@ -275,6 +319,7 @@ export function executeTestCommand(
 				return;
 			}
 			stderr += chunk;
+			showOutput(run, stderrStream.push(chunk).text);
 		});
 
 		jestProcess.on('error', (error) => {

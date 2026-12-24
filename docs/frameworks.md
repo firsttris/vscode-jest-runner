@@ -197,6 +197,10 @@ patterns (or `jestrunner.defaultTestPatterns`) decide which files are tests.
 (`--test-reporter <tmp>/node-reporter.mjs --test-reporter-destination stdout`) and falls back to parsing the
 TAP output.
 
+Single tests are selected by their full name (`describe` names and test name). Node.js matches the full name
+since version 22; Node.js 20 and older compare only the test's own name, so there a single test inside a
+`describe` block is not found. Whole files run without a name filter in every version.
+
 **Debug**: `node --test [--test-name-pattern <name>] <file>` with the `node` debug type.
 
 **Coverage**: `--experimental-test-coverage` plus an `lcov` reporter writing `lcov.info`.

@@ -37,7 +37,7 @@ export function buildTestArgs(
 	testController: vscode.TestController,
 ): string[] {
 	const strategies: Record<TestFrameworkName, TestArgumentStrategy> = {
-		'node-test': new NodeTestStrategy(jestConfig),
+		'node-test': new NodeTestStrategy(jestConfig, testController),
 		bun: new BunTestStrategy(jestConfig),
 		deno: new DenoTestStrategy(jestConfig, testController),
 		vitest: new VitestStrategy(jestConfig, testController),
@@ -72,48 +72,6 @@ abstract class BaseStrategy {
 
 	protected getNormalizedFiles(allFiles: string[]): string[] {
 		return allFiles.map(toRunnerPath);
-	}
-}
-
-class NodeTestStrategy extends BaseStrategy implements TestArgumentStrategy {
-	constructor(private readonly jestConfig: TestRunnerConfig) {
-		super();
-	}
-
-	build(
-		allFiles: string[],
-		testsByFile: Map<string, vscode.TestItem[]>,
-		additionalArgs: string[],
-		collectCoverage: boolean,
-	): string[] {
-		const reporters = getReporterPaths();
-		const args = ['--test'];
-		const tests = this.getTests(testsByFile);
-		const testName = this.getTestNamePattern(tests);
-
-		const reporterPath = isWindows()
-			? pathToFileURL(reporters.node).href
-			: reporters.node;
-		args.push('--test-reporter', quote(reporterPath));
-		args.push('--test-reporter-destination', 'stdout');
-
-		if (collectCoverage) {
-			args.push('--test-reporter', 'lcov');
-			args.push('--test-reporter-destination', 'lcov.info');
-			args.push('--experimental-test-coverage');
-		}
-
-		if (testName) {
-			args.push('--test-name-pattern', quote(testName));
-		}
-
-		const filteredArgs = additionalArgs.filter((arg) => arg !== '--coverage');
-		args.push(
-			...appendUniqueArgs(filteredArgs, this.jestConfig.nodeTestRunOptions),
-		);
-
-		args.push(...this.getNormalizedFiles(allFiles).map(quote));
-		return args;
 	}
 }
 
@@ -206,6 +164,51 @@ abstract class JestLikeStrategy extends BaseStrategy {
 		tests: vscode.TestItem[] | undefined,
 	): boolean {
 		return isPartiallySelected(this.testController, filePath, tests);
+	}
+}
+
+class NodeTestStrategy
+	extends JestLikeStrategy
+	implements TestArgumentStrategy
+{
+	build(
+		allFiles: string[],
+		testsByFile: Map<string, vscode.TestItem[]>,
+		additionalArgs: string[],
+		collectCoverage: boolean,
+	): string[] {
+		const reporters = getReporterPaths();
+		const args = ['--test'];
+		// Node matches the name with its describe blocks, joined by spaces.
+		const nameFilter = this.getBatchTestNameFilter(
+			'node-test',
+			allFiles,
+			testsByFile,
+		);
+
+		const reporterPath = isWindows()
+			? pathToFileURL(reporters.node).href
+			: reporters.node;
+		args.push('--test-reporter', quote(reporterPath));
+		args.push('--test-reporter-destination', 'stdout');
+
+		if (collectCoverage) {
+			args.push('--test-reporter', 'lcov');
+			args.push('--test-reporter-destination', 'lcov.info');
+			args.push('--experimental-test-coverage');
+		}
+
+		if (nameFilter) {
+			args.push('--test-name-pattern', quote(nameFilter));
+		}
+
+		const filteredArgs = additionalArgs.filter((arg) => arg !== '--coverage');
+		args.push(
+			...appendUniqueArgs(filteredArgs, this.jestConfig.nodeTestRunOptions),
+		);
+
+		args.push(...this.getNormalizedFiles(allFiles).map(quote));
+		return args;
 	}
 }
 

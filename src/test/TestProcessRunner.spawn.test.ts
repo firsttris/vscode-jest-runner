@@ -118,7 +118,10 @@ describe('TestProcessRunner spawn behavior', () => {
 			structuredResultsProcessed: false,
 		});
 		expect(result?.output).not.toContain('\r\r\n');
-		expect(run.appendOutput).not.toHaveBeenCalled();
+		const shown = (run.appendOutput as jest.Mock).mock.calls
+			.map(([text]) => text)
+			.join('');
+		expect(shown).toBe('{"testResults":[]}\r\nwarn\r\n');
 	});
 
 	it('should parse command/env and use non-shell spawn in executeTestCommandFast', async () => {
@@ -329,6 +332,45 @@ describe('TestProcessRunner spawn behavior', () => {
 			expect(run.skipped).toHaveBeenCalledTimes(1);
 			expect(run.failed).not.toHaveBeenCalled();
 		});
+
+		// Windows ends the tree with taskkill, see windowsSpawn.test.ts.
+		(process.platform === 'win32' ? it.skip : it)(
+			'should end the process group on cancel and kill it if it does not',
+			async () => {
+				jest.useFakeTimers();
+				const kill = jest.spyOn(process, 'kill').mockReturnValue(true);
+				try {
+					const childProcess = Object.assign(createMockChildProcess(), {
+						pid: 4711,
+					});
+					(spawn as unknown as jest.Mock).mockReturnValue(childProcess);
+					const { token, cancel } = createCancellableToken();
+
+					const promise = executeTestCommand(
+						'npm test --',
+						[],
+						token,
+						[testItem],
+						createRun(),
+						'/workspace',
+					);
+					cancel();
+					await promise;
+
+					expect(spawn).toHaveBeenCalledWith(
+						'npm',
+						['test', '--'],
+						expect.objectContaining({ detached: true }),
+					);
+					expect(kill.mock.calls).toEqual([[-4711, 'SIGTERM']]);
+					jest.runAllTimers();
+					expect(kill).toHaveBeenLastCalledWith(-4711, 'SIGKILL');
+				} finally {
+					kill.mockRestore();
+					jest.useRealTimers();
+				}
+			},
+		);
 
 		it('should report failed once when a batched run fails to spawn', async () => {
 			const childProcess = createMockChildProcess();

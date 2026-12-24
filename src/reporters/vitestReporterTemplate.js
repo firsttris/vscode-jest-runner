@@ -24,6 +24,24 @@ function emit(type, payload) {
 	} catch (_err) {}
 }
 
+// Longer values would flood the message and make the diff editor slow.
+const MAX_DIFF_LENGTH = 100000;
+
+/** The compared values of a single failure; Vitest has them as text. */
+function extractDiff(errors) {
+	if (errors?.length !== 1 || !errors[0]) return undefined;
+	const { expected, actual, showDiff, operator, message } = errors[0];
+	if (typeof expected !== 'string' || typeof actual !== 'string') {
+		return undefined;
+	}
+	const isNegated =
+		/^not/.test(operator || '') || /\bnot to\b/.test(message || '');
+	if (showDiff === false || isNegated || expected === actual) return undefined;
+	return expected.length <= MAX_DIFF_LENGTH && actual.length <= MAX_DIFF_LENGTH
+		? { expected, actual }
+		: undefined;
+}
+
 function collectTests(task, ancestors, out) {
 	if (!task) return;
 	const nextAncestors = task.name ? [...ancestors, task.name] : ancestors;
@@ -41,6 +59,7 @@ function collectTests(task, ancestors, out) {
 			failureMessages: res.errors
 				? res.errors.map((e) => e?.message || String(e))
 				: undefined,
+			diff: extractDiff(res.errors),
 			location: task.location
 				? { line: task.location.line, column: task.location.column || 0 }
 				: undefined,

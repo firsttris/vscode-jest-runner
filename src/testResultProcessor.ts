@@ -73,6 +73,15 @@ const buildFailureMessage = (failedResults: JestAssertionResult[]): string =>
 		)
 		.join('\n\n');
 
+/** Message with a diff view when the failure compared two known values. */
+const createFailureMessage = (
+	text: string,
+	diff: JestAssertionResult['diff'],
+): vscode.TestMessage =>
+	diff
+		? vscode.TestMessage.diff(text, diff.expected, diff.actual)
+		: new vscode.TestMessage(text);
+
 const reportTestResult = (
 	run: vscode.TestRun,
 	test: vscode.TestItem,
@@ -88,8 +97,9 @@ const reportTestResult = (
 			run.passed(test, result.duration);
 			break;
 		case 'failed': {
-			const message = new vscode.TestMessage(
+			const message = createFailureMessage(
 				result.failureMessages?.join('\n') || 'Test failed',
+				result.diff,
 			);
 			if (result.location && test.uri) {
 				message.location = new vscode.Location(
@@ -117,8 +127,9 @@ const reportTemplateTestResult = (
 	switch (status) {
 		case 'failed': {
 			const failedResults = results.filter((r) => r.status === 'failed');
-			const message = new vscode.TestMessage(
+			const message = createFailureMessage(
 				buildFailureMessage(failedResults),
+				failedResults.length === 1 ? failedResults[0].diff : undefined,
 			);
 			const firstFailedWithLocation = failedResults.find((r) => r.location);
 			if (firstFailedWithLocation?.location && test.uri) {

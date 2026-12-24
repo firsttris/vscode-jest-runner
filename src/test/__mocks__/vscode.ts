@@ -187,7 +187,17 @@ class TestTag {
 }
 
 class TestMessage {
+	expectedOutput?: string;
+	actualOutput?: string;
+
 	constructor(public readonly message: string) {}
+
+	static diff(message: string, expected: string, actual: string): TestMessage {
+		const testMessage = new TestMessage(message);
+		testMessage.expectedOutput = expected;
+		testMessage.actualOutput = actual;
+		return testMessage;
+	}
 }
 
 class TestItemCollection {

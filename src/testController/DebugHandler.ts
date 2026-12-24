@@ -36,7 +36,9 @@ export class DebugHandler {
 					item.id === item.uri?.fsPath &&
 					(filePath === item.id || filePath.startsWith(`${item.id}${sep}`)),
 			);
-		const testName = runsWholeFile ? undefined : toTestItemsNamePattern(tests);
+		const testName = runsWholeFile
+			? undefined
+			: this.getNameFilter(filePath, tests);
 
 		const fileUri = vscode.Uri.file(filePath);
 		const workspaceFolder = vscode.workspace.getWorkspaceFolder(fileUri);
@@ -50,5 +52,20 @@ export class DebugHandler {
 			testName,
 		);
 		await vscode.debug.startDebugging(workspaceFolder, debugConfig);
+	}
+
+	/**
+	 * node:test debug configurations pass the name on as it is, so it is
+	 * anchored here: "a works" would also match "a works twice".
+	 */
+	private getNameFilter(
+		filePath: string,
+		tests: vscode.TestItem[],
+	): string | undefined {
+		const pattern = toTestItemsNamePattern(tests);
+		return pattern &&
+			this.testRunnerConfig.getTestFramework(filePath) === 'node-test'
+			? `^${pattern}$`
+			: pattern;
 	}
 }

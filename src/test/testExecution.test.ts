@@ -201,26 +201,34 @@ describe('testExecution', () => {
 				expect(args[args.length - 1]).toBe(quote('/path/to/test.test.js'));
 			});
 
-			it('should include test name pattern for node-test when tests are specified', () => {
+			it('should filter node-test by full, anchored names only when some tests of a file are selected', () => {
 				const filePath = '/path/to/test.test.js';
-				const testItem = new TestItem(
-					'my test',
-					'my test',
-					Uri.file(filePath) as any,
+				const uri = Uri.file(filePath) as any;
+				const fileItem = new TestItem(filePath, 'test.test.js', uri);
+				const [first, second] = ['a works', 'b works'].map(
+					(name, i) =>
+						new TestItem(`${filePath}:test:${i + 1}:${name}`, 'works', uri),
 				);
-				const testsByFile = new Map([[filePath, [testItem]]]);
+				for (const item of [first, second]) {
+					fileItem.children.add(item);
+					item.parent = fileItem;
+				}
+				const build = (tests: TestItem[]) =>
+					buildTestArgs(
+						[filePath],
+						new Map([[filePath, tests]]) as any,
+						'node-test',
+						[],
+						false,
+						mockJestConfig,
+						mockTestController,
+					);
 
-				const args = buildTestArgs(
-					[filePath],
-					testsByFile as any,
-					'node-test',
-					[],
-					false,
-					mockJestConfig,
-					mockTestController,
+				const args = build([first]);
+				expect(args[args.indexOf('--test-name-pattern') + 1]).toBe(
+					quote('^a works$'),
 				);
-
-				expect(args).toContain('--test-name-pattern');
+				expect(build([first, second])).not.toContain('--test-name-pattern');
 			});
 
 			it('should include coverage flag for node-test when coverage is enabled', () => {

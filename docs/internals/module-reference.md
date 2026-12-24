@@ -71,7 +71,8 @@ once.
 | `parsers/junitParser.ts` | JUnit XML → `JestResults` (Rstest, Bun, Deno) | `parseJUnitXML` | `testResultProcessor.ts` |
 | `parsers/tapParser.ts` | TAP → `JestResults` with subtest nesting and YAML diagnostics (Node.js fallback) | `parseTapOutput` | `testResultProcessor.ts` |
 | `parsers/lcov-parser.ts` | LCOV → per-file lines, functions, branches | `parseLcov`, `LcovCoverageData` | `coverageProvider.ts` |
-| `reporting/structuredOutput.ts` | The `@@JTR_START::` framing: marker building, incremental extraction, one-shot parse | `extractStructuredMessages`, `parseStructuredResults`, `buildMarker` | `TestProcessRunner.ts`, `testResultProcessor.ts` |
+| `reporting/structuredOutput.ts` | The `@@JTR_START::` framing: marker building, incremental extraction, one-shot parse | `extractStructuredMessages`, `parseStructuredResults`, `buildMarker` | `runnerOutput.ts`, `testResultProcessor.ts` |
+| `reporting/runnerOutput.ts` | Splits a runner's output stream into structured messages and the text for the Test Results panel | `RunnerOutputStream`, `detectPrintedReports` | `TestProcessRunner.ts` |
 | `reporters/reporterPaths.ts` | Writes the three reporter templates to the temp directory once and returns their paths | `getReporterPaths` | `frameworkAdapters.ts`, `TestArgumentBuilder.ts` |
 | `reporters/jestReporterTemplate.js` | Jest reporter emitting a framed `JestResults` block | (file content, bundled as string) | `reporterPaths.ts` |
 | `reporters/vitestReporterTemplate.js` | Vitest reporter (`onTestRunEnd` / `onFinished`) emitting the block | | `reporterPaths.ts` |
