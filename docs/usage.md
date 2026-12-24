@@ -13,7 +13,7 @@ Above every `describe`, `it` and `test` in a test file, Jest Runner shows inline
 | `debug` | Debug | The same, as a VS Code debug session |
 | `watch` | Run --watch | The test with `--watch`, so it re-runs on every save |
 | `coverage` | Run --coverage | The test with `--coverage` |
-| `current-test-coverage` | Run --collectCoverageFrom (target file/dir) | The test with coverage limited to the file under test: `foo.test.ts` collects from `**/foo.ts`, or from the folder when no such file exists. Vitest and Rstest get `--coverage.include`, Node.js `--test-coverage-include` (22.5 or newer) |
+| `current-test-coverage` | Run --coverage (file under test) | The test with coverage limited to the file under test: `foo.test.ts` collects from `**/foo.ts`, or from the folder when no such file exists. Vitest and Rstest get `--coverage.include`, Node.js `--test-coverage-include` (22.5 or newer) |
 
 ```json title="settings.json"
 "jestrunner.codeLens": ["run", "debug", "watch", "coverage"]
@@ -44,8 +44,8 @@ settings apply at once, without reloading the window.
 
 ## Test Explorer
 
-With `"jestrunner.enableTestExplorer": true` the **Testing** view shows a tree: workspace folder, folders,
-files, `describe` blocks and tests. Each node has run, debug and coverage buttons; failures show their message at
+With `"jestrunner.enableTestExplorer": true` the **Testing** view shows a tree: folders, files, `describe`
+blocks and tests. In a multi-root workspace the tests of all workspace folders share this tree. Each node has run, debug and coverage buttons; failures show their message at
 the failing line in the editor (Jest, Vitest and `node:test` comparisons as a diff of expected and actual), and a file that fails to even load (an import error) shows the error on all of
 its tests instead of leaving them silently skipped.
 

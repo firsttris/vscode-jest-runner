@@ -261,7 +261,7 @@ describe('TestRunnerCodeLensProvider', () => {
 			);
 			expect(coverageLens).toBeDefined();
 			expect(coverageLens.command?.title).toBe(
-				'Run --collectCoverageFrom (target file/dir)',
+				'Run --coverage (file under test)',
 			);
 		});
 	});

@@ -68,6 +68,17 @@ describe('running a folder', () => {
 		},
 	);
 
+	it('runs a package without its own framework from its own folder', () => {
+		write('package.json', '{}');
+		fs.rmSync(path.join(root, 'jest.config.js'));
+		write('packages/plain/package.json', '{"name":"plain"}');
+		const folder = path.join(root, 'packages/plain');
+
+		expect(normalizePath(new TestRunnerConfig().getTestRunCwd(folder))).toBe(
+			normalizePath(folder),
+		);
+	});
+
 	it('finds the workspace root by its config alone', () => {
 		write('package.json', '{}');
 		fs.rmSync(path.join(root, 'jest.config.js'));

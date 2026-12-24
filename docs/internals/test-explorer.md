@@ -47,7 +47,7 @@ refresh) sees the complete tree.
    one item per `describe`/`it`: id `<file>:<type>:<line>:<full name>`, label = the (cleaned) name, `range`
    from the node position, tag `suite` or `test`. Children are nested under their `describe`.
 
-The tree is therefore: workspace folder → folders → file → describe → test. Folder and file items carry
+The tree is therefore: folders → file → describe → test, with no node for the workspace folder itself. Folder and file items carry
 `canResolveChildren = false`; the whole tree is built eagerly.
 
 ### Refresh coordination

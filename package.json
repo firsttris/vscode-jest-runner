@@ -276,7 +276,7 @@
           "jestrunner.enableCodeLens": {
             "type": "boolean",
             "default": true,
-            "description": "Bring back the old CodeLens feature (Replaced by new VsCode Testing API & Test Explorer)",
+            "description": "Show the inline actions (CodeLens) such as Run and Debug above tests",
             "scope": "window"
           },
           "jestrunner.enableTestExplorer": {

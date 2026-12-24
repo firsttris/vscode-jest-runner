@@ -35,7 +35,7 @@ const CODE_LENS_CONFIG: Record<
 	watch: { title: 'Run --watch', command: 'extension.watchJest' },
 	coverage: { title: 'Run --coverage', command: 'extension.runJestCoverage' },
 	'current-test-coverage': {
-		title: 'Run --collectCoverageFrom (target file/dir)',
+		title: 'Run --coverage (file under test)',
 		command: 'extension.runJestCurrentTestCoverage',
 	},
 };

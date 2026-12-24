@@ -5,7 +5,10 @@ import * as Settings from './config/Settings';
 import { getDebugConfiguration } from './debug/DebugConfigurationProvider';
 import { getFramework } from './frameworks';
 import type { TestFrameworkName } from './testDetection/frameworkDefinitions';
-import { findTestFrameworkDirectory } from './testDetection/frameworkDetection';
+import {
+	findTestFrameworkDirectory,
+	isDirectory,
+} from './testDetection/frameworkDetection';
 import { getTestFrameworkForFile } from './testDetection/testFileDetection';
 import type { CodeLensOption } from './util';
 import { normalizePath } from './utils/PathUtils';
@@ -228,7 +231,7 @@ export class TestRunnerConfig {
 			(result && this.findConfigPath(filePath, undefined, result.framework)) ||
 			resolveConfigPathInTree(
 				['package.json'],
-				dirname(filePath),
+				isDirectory(filePath) ? filePath : dirname(filePath),
 				workspaceFolderPath,
 			);
 

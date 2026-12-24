@@ -342,7 +342,7 @@ const withoutDisabledPlaywright = (
 		? undefined
 		: result;
 
-const isDirectory = (path: string): boolean => {
+export const isDirectory = (path: string): boolean => {
 	try {
 		return statSync(path, { throwIfNoEntry: false })?.isDirectory() ?? false;
 	} catch {
