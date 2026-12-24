@@ -354,6 +354,15 @@ class TestController {
 	) {}
 }
 
+class TestRunRequest {
+	constructor(
+		public include?: TestItem[],
+		public exclude?: TestItem[],
+		public profile?: TestRunProfile,
+		public continuous?: boolean,
+	) {}
+}
+
 enum TestRunProfileKind {
 	Run = 1,
 	Debug = 2,
@@ -482,6 +491,7 @@ export {
 	TestRun,
 	TestRunProfile,
 	TestRunProfileKind,
+	TestRunRequest,
 	TestTag,
 	TextEditor,
 	tests,

@@ -58,6 +58,17 @@ Profiles in the view:
 | **Coverage** | Runs with coverage and feeds the result into the VS Code coverage view and the editor gutter |
 | **Update Snapshots** | Runs with `-u`, or the framework's equivalent (see [Snapshots](#snapshots)) |
 
+**Continuous run** (the eye icon next to the run button of a test, file or folder, or in the toolbar for all
+tests) repeats the **Run** profile whenever you save a file, for every framework, until you turn it off:
+
+- Saving a test file runs its watched tests.
+- Saving another source file (JavaScript, TypeScript, JSON, Vue, Svelte, Astro) runs all watched tests of the
+  workspace folder, because any of them may depend on it. In a large project turn it on for the folder or file you
+  work on.
+- Runs do not overlap: saves during a run start one more run after it.
+- Turning it on does not run anything yet. Changes from outside the editor (a git checkout, generated files) do not
+  count, and a watched test that you rename has to be turned on again.
+
 The tree is kept up to date: saving a test file re-parses it, creating or deleting a file adds or removes it,
 and a change to any `jest.config.*`, `vitest.config.*`, `playwright.config.*`, `rstest.config.*`, `deno.json`
 or `bun.lock` (or to a `jestrunner.*` setting) re-discovers the whole workspace.
@@ -120,6 +131,9 @@ for example:
 terminal stays open re-running the test on each save. For Vitest the `run` sub-command is left out so that
 Vitest's own watch mode takes over. Rstest, Bun, Deno and Node.js get `--watch` as well. Playwright has no watch
 mode on the command line: its CodeLens is left out, and the command shows a message instead of running.
+
+In the Test Explorer, a **continuous run** does the same for every framework, Playwright included; see
+[above](#test-explorer).
 
 ## Snapshots
 

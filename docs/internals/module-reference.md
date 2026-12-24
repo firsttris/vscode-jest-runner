@@ -24,6 +24,7 @@ once.
 | `TestController.ts` | Creates the `vscode.TestController`, the four run profiles, the file watcher; serializes full discoveries | `JestTestController` | `extension.ts` |
 | `testDiscovery.ts` | Workspace scan for test files; folder / file / test item creation; parsing a file into items | `discoverTests`, `findTestFiles`, `getOrCreateFileTestItem`, `getOrCreateFolderTestItem`, `findFileTestItem`, `findFolderTestItem`, `parseTestsInFile`, `processTestNodes` | `TestController.ts`, `TestFileWatcher` |
 | `testController/TestRunExecutor.ts` | Run and Coverage handlers: grouping into run contexts, Windows command length handling, JUnit file pickup, Deno coverage conversion, coverage processing | `TestRunExecutor` | `TestController.ts` |
+| `testController/ContinuousRuns.ts` | Continuous runs: repeats a request's tests when files are saved, one run at a time | `ContinuousRuns` | `TestController.ts` |
 | `testController/DebugHandler.ts` | Debug profile: finds the first leaf and starts a debug session | `DebugHandler` | `TestController.ts` |
 | `testController/TestFileWatcher.ts` | Keeps items in sync with file create / change / delete / open / save; mtime-based re-parse | `TestFileWatcher` | `TestController.ts` |
 | `testController/TestConfigWatcher.ts` | Emits a change when settings or any framework config file change; watches custom config paths | `TestConfigWatcher` | `DetectionWatcher` |
