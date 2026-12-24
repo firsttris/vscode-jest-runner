@@ -95,7 +95,10 @@ beforeAll(() => {
 
 	write(
 		'jest-project/package.json',
-		JSON.stringify({ name: 'jest-project', devDependencies: { jest: '*' } }),
+		JSON.stringify({
+			name: 'jest-project',
+			devDependencies: { jest: '*' },
+		}),
 	);
 	write('jest-project/jest.config.js', 'module.exports = {};\n');
 	write('jest-project/names.test.js', namesTestFile(''));
@@ -127,6 +130,25 @@ beforeAll(() => {
 		namesTestFile("import { describe, expect, it } from 'vitest';", true),
 	);
 
+	write('node-project/package.json', JSON.stringify({ name: 'node-project' }));
+	write(
+		'node-project/names.test.mjs',
+		`import { describe, it } from 'node:test';
+import { appendFileSync } from 'node:fs';
+const ran = (name) => () => {
+	console.log('log of ' + name);
+	appendFileSync(new URL('./ran.txt', import.meta.url), name + ';');
+};
+const dynamic = ['dynamic'].join('');
+describe('a', () => { it('works', ran('a works')); });
+describe('b', () => {
+	it('works', ran('b works'));
+	it('works twice', ran('b works twice'));
+	it('(done) [x] $5', ran('b special'));
+});
+it(\`is \${dynamic}\`, ran('dynamic'));
+`,
+	);
 	// The same workspace opened through a symlink (as /var on macOS, which
 	// links to /private/var), while runners report the resolved paths.
 	linkedRoot = path.join(path.dirname(root), 'linked workspace');
@@ -309,6 +331,52 @@ describe.each([
 			});
 		},
 	);
+});
+
+describe('Test Explorer runs of node:test', () => {
+	const file = 'node-project/names.test.mjs';
+	const ranFile = () => path.join(root, 'node-project/ran.txt');
+	const itemOf = (fileItem: TestItem, id: string) => {
+		const found: TestItem[] = [];
+		const search = (item: TestItem) => {
+			if (item.id.endsWith(id)) found.push(item);
+			item.children.forEach(search);
+		};
+		search(fileItem);
+		return found[0];
+	};
+
+	beforeEach(() => fs.rmSync(ranFile(), { force: true }));
+
+	it.each([
+		['a namesake in another describe block', [':a works'], 'a works;'],
+		['a special name', [':b (done) [x] $5'], 'b special;'],
+		['two tests', [':a works', ':b works twice'], 'a works;b works twice;'],
+	])('runs only the selected tests: %s', async (_, ids, ran) => {
+		const controller = new TestController('e2e', 'e2e');
+		const fileItem = discover(controller, file);
+		const outcome = await runTests(
+			controller,
+			ids.map((id) => itemOf(fileItem, id)),
+		);
+
+		withLogs(() => {
+			expect(readIfExists(ranFile())).toBe(ran);
+			expect(outcome.passed).toHaveLength(ids.length);
+		});
+	});
+
+	it('does not filter the run of a whole file by name', async () => {
+		const controller = new TestController('e2e', 'e2e');
+		await runTests(controller, [discover(controller, file)]);
+
+		withLogs(() => {
+			expect(readIfExists(ranFile())).toBe(
+				'a works;b works;b works twice;b special;dynamic;',
+			);
+			expect(logs.join('\n')).not.toContain('--test-name-pattern');
+		});
+	});
 });
 
 describe('Test Explorer runs of jest', () => {

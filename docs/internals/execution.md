@@ -130,7 +130,7 @@ Everything else is standard mode.
 | `VitestStrategy` | adapter plus `--reporter=json --reporter=default --reporter=<vitest-reporter.cjs>` | `run <files> --reporter=... [--config] [-t]` |
 | `RstestStrategy` | adapter plus `--reporter=junit` | `<files> --reporter=junit [--config] [-t]` |
 | `PlaywrightStrategy` | adapter with `-g` | adapter for the first file, file popped and all files appended |
-| `NodeTestStrategy` | `--test --test-reporter <node-reporter.mjs> --test-reporter-destination stdout [lcov reporters] [--test-name-pattern] <files>` | same |
+| `NodeTestStrategy` | `--test --test-reporter <node-reporter.mjs> --test-reporter-destination stdout [lcov reporters] --test-name-pattern ^(a\|b)$ <files>` | the same, `--test-name-pattern` only when some file is partial |
 | `BunTestStrategy` | `test [-t] --reporter=junit --reporter-outfile=.bun-report.xml [--coverage ...] <files>` | same |
 | `DenoTestStrategy` | `test --allow-all [--filter] --junit-path=.deno-report.xml [--coverage=coverage] <files>` | same |
 
