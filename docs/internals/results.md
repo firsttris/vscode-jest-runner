@@ -37,7 +37,7 @@ Because all parsers produce it, `testResultProcessor` and `TestMatcher` are fram
 ## Injected reporters
 
 `src/reporters/` holds three reporter templates as plain JavaScript. They are bundled into the extension as
-strings (Vite `?raw` import) and written once per session to `<tmp>/vscode-jest-runner-reporters/` by
+strings (Vite `?raw` import) and written to `<tmp>/vscode-jest-runner-reporters/`, unless they are up to date, by
 `getReporterPaths()` (`reporterPaths.ts`):
 
 | File | Framework API | Passed as |

@@ -9,7 +9,7 @@ import { parse } from './parser';
 import { TerminalManager } from './TerminalManager';
 import type { TestRunnerConfig } from './testRunnerConfig';
 import { getDirName, getFileName } from './utils/PathUtils';
-import { quoteArgsForTerminal } from './utils/ShellUtils';
+import { toTerminalCommand } from './utils/ShellUtils';
 import {
 	escapeRegExp,
 	findFullTestName,
@@ -236,12 +236,11 @@ export class TestRunner {
 		testName?: string,
 		options?: string[],
 	): string {
-		const command = this.config.getTestCommand(filePath);
-		const args = quoteArgsForTerminal(
+		return toTerminalCommand(
+			this.config.getTestCommand(filePath),
 			this.config.buildTestArgs(filePath, testName, true, options),
 			vscode.env.shell,
 		);
-		return `${command} ${args.join(' ')}`;
 	}
 
 	/**
