@@ -1,4 +1,10 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import {
+	mkdirSync,
+	readFileSync,
+	renameSync,
+	rmSync,
+	writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { normalizePath } from '../utils/PathUtils';
@@ -15,8 +21,32 @@ interface ReporterPaths {
 
 let cachedPaths: ReporterPaths | undefined;
 
+function hasContent(path: string, content: string): boolean {
+	try {
+		return readFileSync(path, 'utf8') === content;
+	} catch {
+		return false;
+	}
+}
+
+/**
+ * All VS Code windows share these files. Writing one in place empties it for a
+ * moment, and a runner another window starts right then finds no reporter. So
+ * an up-to-date file is left alone and an outdated one replaced in one step.
+ */
 function writeReporterFile(path: string, content: string): void {
-	writeFileSync(path, content, 'utf8');
+	if (hasContent(path, content)) return;
+
+	const temporaryPath = `${path}.${process.pid}.tmp`;
+	writeFileSync(temporaryPath, content, 'utf8');
+	try {
+		renameSync(temporaryPath, path);
+	} catch (error) {
+		rmSync(temporaryPath, { force: true });
+		// Windows refuses while the file is open, maybe by a window that has
+		// just written the same content.
+		if (!hasContent(path, content)) throw error;
+	}
 }
 
 export function getReporterPaths(): ReporterPaths {
