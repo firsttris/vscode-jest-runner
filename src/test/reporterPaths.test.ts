@@ -16,9 +16,7 @@ describe('getReporterPaths', () => {
 
 	beforeEach(() => {
 		tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'jest-runner-reporters-'));
-		for (const name of ['TMPDIR', 'TEMP', 'TMP']) {
-			jest.replaceProperty(process, 'env', { ...process.env, [name]: tmp });
-		}
+		jest.spyOn(os, 'tmpdir').mockReturnValue(tmp);
 	});
 
 	afterEach(() => {
@@ -28,6 +26,7 @@ describe('getReporterPaths', () => {
 
 	it('leaves files another window may be using untouched', () => {
 		const { jest: file } = loadInNewWindow();
+		expect(path.resolve(file).startsWith(path.resolve(tmp))).toBe(true);
 		const longAgo = new Date(1000);
 		fs.utimesSync(file, longAgo, longAgo);
 
@@ -47,6 +46,7 @@ describe('getReporterPaths', () => {
 		expect(fs.readFileSync(file, 'utf8')).toBe(current);
 		// Another file moved into place, not the old one truncated and refilled.
 		expect(fs.statSync(file).ino).not.toBe(outdated);
-		expect(fs.readdirSync(path.dirname(file))).toHaveLength(3);
+		const names = fs.readdirSync(path.dirname(file));
+		expect(names.filter((name) => name.endsWith('.tmp'))).toEqual([]);
 	});
 });

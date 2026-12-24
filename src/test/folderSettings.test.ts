@@ -339,3 +339,9 @@ it('leaves only settings of the window itself at window scope', () => {
 		'jestrunner.preserveEditorFocus',
 	]);
 });
+
+it('watches nothing for a config path set to null', () => {
+	settings.one = { 'jestrunner.configPath': null };
+
+	expect(() => new TestConfigWatcher()).not.toThrow();
+});

@@ -60,7 +60,7 @@ export class TestConfigWatcher {
 				Settings.getVitestConfigPath(folderPath),
 			]) {
 				const configPaths =
-					typeof config === 'object' ? Object.values(config) : [config];
+					typeof config === 'object' ? Object.values(config ?? {}) : [config];
 				for (const configPath of configPaths) {
 					if (!configPath) continue;
 					resolvedPaths.add(
