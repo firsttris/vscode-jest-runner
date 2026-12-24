@@ -25,6 +25,7 @@ interface JestResults {
       status: 'passed' | 'failed' | 'skipped' | 'pending' | 'todo';
       duration?: number;
       failureMessages?: string[];
+      diff?: { expected: string; actual: string };  // compared values, from the injected reporters
       location?: { line: number; column: number } | null;
     }>;
   }>;
@@ -49,6 +50,14 @@ Each maps the framework's own result objects to `JestResults` (the Jest reporter
 suite with a `testExecError` as failed; the Vitest reporter walks the task tree and collects file-level
 `errors`; the Node reporter extracts `Expected` / `Received` from assertion errors) and then **emits one
 framed message** to stdout.
+
+When a test failed in exactly one comparison, the reporters add the two values as `diff`: Jest from the
+matcher's `expected` / `actual`, Vitest from the texts it prepared, Node.js from the `AssertionError` of an
+equality assertion. There is none for `.not`, for Jest's asymmetric matchers (`expect.any()`), for values that
+look the same as text or are longer than 100,000 characters.
+
+The Node reporter also prints a line per finished test and what the tests log, because Node hands both to the
+reporters instead of printing them. It does so only in Test Explorer runs (`JSTR_SESSION_ID` is set).
 
 On Windows the Node reporter path is passed as a `file://` URL, because `--test-reporter` takes a module
 specifier.
@@ -107,7 +116,8 @@ the terminal.
 6. Otherwise `findBestMatch` prefers an unused result on the same line, then any unused result, and marks the
    index used so two tests with the same name consume different results.
 7. `reportTestResult` calls `run.passed(test, duration)`, `run.failed(test, message, duration)` with the
-   message located at the reported line, or `run.skipped(test)`.
+   message located at the reported line, or `run.skipped(test)`. With a `diff` the message is a
+   `TestMessage.diff`, which VS Code shows as expected and actual side by side.
 
 ## Matching rules (`matchers/TestMatcher.ts`)
 

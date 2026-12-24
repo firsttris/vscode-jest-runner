@@ -82,9 +82,10 @@ CodeLens and a `--coverage` from `runOptions` appear once.
    [Windows](#windows)).
 4. `TerminalManager.runCommand(command, { framework, cwd, env, preserveEditorFocus })` sends the text.
 
-`TerminalManager` keeps **one terminal** named `jest` or `vitest`. It is reused while the name, the `cwd` and
-the `env` stay the same; otherwise it is disposed and recreated (a terminal cannot change its directory or
-environment after creation). Closing the terminal by hand resets the state. `runPreviousTest` replays the last
+`TerminalManager` keeps a terminal per name (`jest`, `vitest`, ...), `cwd` and `env`, since a terminal cannot
+change its directory or environment after creation. Above five, the least recently used one is disposed. A terminal
+whose last command has a watch flag is neither reused nor disposed until the shell integration reports the end of
+the watch or the terminal is closed. `runPreviousTest` replays the last
 command string (or debug configuration) with the same cwd and env.
 
 `--collectCoverageFrom` for the `current-test-coverage` CodeLens is computed in `getCoverageOptions`:
@@ -130,7 +131,7 @@ Everything else is standard mode.
 | `VitestStrategy` | adapter plus `--reporter=json --reporter=default --reporter=<vitest-reporter.cjs>` | `run <files> --reporter=... [--config] [-t]` |
 | `RstestStrategy` | adapter plus `--reporter=junit` | `<files> --reporter=junit [--config] [-t]` |
 | `PlaywrightStrategy` | adapter with `-g` | adapter for the first file, file popped and all files appended |
-| `NodeTestStrategy` | `--test --test-reporter <node-reporter.mjs> --test-reporter-destination stdout [lcov reporters] [--test-name-pattern] <files>` | same |
+| `NodeTestStrategy` | `--test --test-reporter <node-reporter.mjs> --test-reporter-destination stdout [lcov reporters] --test-name-pattern ^(a\|b)$ <files>` | the same, `--test-name-pattern` only when some file is partial |
 | `BunTestStrategy` | `test [-t] --reporter=junit --reporter-outfile=.bun-report.xml [--coverage ...] <files>` | same |
 | `DenoTestStrategy` | `test --allow-all [--filter] --junit-path=.deno-report.xml [--coverage=coverage] <files>` | same |
 
@@ -151,9 +152,12 @@ reporter (Node.js), `--coverage --coverage-reporter=lcov` (Bun) or `--coverage=c
 - stdout is decoded as a UTF-8 stream and scanned incrementally for structured reporter blocks
   (`extractStructuredMessages`); each complete `results` block is applied immediately with
   `processTestResultsFromParsed`.
-- stderr is collected; both are capped at `jestrunner.maxBufferSize` MB, beyond which the process is killed
+- Everything else goes to the **Test Results** panel as it arrives. `RunnerOutputStream`
+  (`reporting/runnerOutput.ts`) leaves out the structured blocks and the `--json` / JUnit reports printed for
+  the fallback parsers, holds back only text that may be the start of one, and writes CRLF line ends.
+- stderr is shown the same way and collected; stdout and stderr are capped at `jestrunner.maxBufferSize` MB, beyond which the process is killed
   and all tests fail with a message.
-- Cancellation kills the process (tree) and marks the tests skipped.
+- Cancellation ends the whole process tree and marks the tests skipped.
 - On close: if a structured block was seen, the run is done; otherwise the combined output is returned for
   the fallback parsers, or, with no output at all, all tests fail with `No output from test runner`.
 
@@ -167,6 +171,12 @@ Back in `TestRunExecutor.runStandardMode`: without structured results, Bun's and
 [Reporters & Result Matching](results.md)). With coverage, `processCoverageData` reads the report and calls
 `run.addCoverage` for every file (see [Coverage](coverage.md)). For Bun a stale `coverage/lcov.info` is removed
 before the run; for Deno `deno coverage coverage --lcov` converts the profile afterwards.
+
+## Ending the process tree
+
+The started process may be a package manager (`npm test --`) or a shell with the runner below it. On Linux and
+macOS it is spawned in a process group of its own (`detached`); `killProcessTree` sends the group `SIGTERM` and,
+if anything is left after three seconds, `SIGKILL`. For Windows see below.
 
 ## Windows
 

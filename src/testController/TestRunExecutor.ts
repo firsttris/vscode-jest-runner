@@ -51,6 +51,7 @@ const NAME_FILTERED_BATCH_FRAMEWORKS: ReadonlySet<TestFrameworkName> = new Set([
 	'vitest',
 	'rstest',
 	'deno',
+	'node-test',
 ]);
 
 /**

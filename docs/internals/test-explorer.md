@@ -102,7 +102,7 @@ The debug profile walks the requested items breadth-first, skips excluded ones, 
 sessions). The name pattern comes from the item id (`toTestItemNamePattern`), the launch configuration from
 `TestRunnerConfig.getDebugConfiguration(file, name)` (see [Debugging](debugging.md)), and
 `vscode.debug.startDebugging(workspaceFolder, config)` starts it. Debugging a file item passes no name, so the
-whole file runs.
+whole file runs. For `node:test` the pattern is anchored here (`^a works$`).
 
 ## Coverage
 

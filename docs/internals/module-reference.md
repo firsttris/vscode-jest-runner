@@ -12,7 +12,7 @@ once.
 | `testRunner.ts` | Terminal path: run / debug the current test, file or path, run the previous command; finds the test at the cursor; builds the shell command | `TestRunner` | `extension.ts` |
 | `testRunnerConfig.ts` | Facade over settings and detection: executable per framework, working directory, config path, argument building, debug configuration, variable resolution | `TestRunnerConfig` | `extension.ts`, `TestController.ts`, `TestRunExecutor`, `DebugHandler`, `TestArgumentBuilder`, `DebugConfigurationProvider` |
 | `frameworkAdapters.ts` | Pure argument builders per framework for one file and one test name; the Vitest name pattern; the unquoted batch name filter | `getFrameworkAdapter`, `buildTestNameFilter` | `testRunnerConfig.ts`, `TestArgumentBuilder` |
-| `TerminalManager.ts` | The reused `jest` / `vitest` terminal; recreates it when cwd or env change | `TerminalManager` | `testRunner.ts` |
+| `TerminalManager.ts` | The reused terminals, one per framework, cwd and env; leaves those with a running watch alone | `TerminalManager` | `testRunner.ts` |
 | `TestRunnerCodeLensProvider.ts` | CodeLens per test node and option; groups `each` rows into a quick-pick menu; caches the last good result per file | `TestRunnerCodeLensProvider` | `extension.ts` |
 | `util.ts` | `CodeLensOption` type and validation | `validateCodeLensOptions`, `CodeLensOption`, `pushMany` | `config/Settings.ts`, `TestRunnerCodeLensProvider.ts` |
 
@@ -71,7 +71,8 @@ once.
 | `parsers/junitParser.ts` | JUnit XML → `JestResults` (Rstest, Bun, Deno) | `parseJUnitXML` | `testResultProcessor.ts` |
 | `parsers/tapParser.ts` | TAP → `JestResults` with subtest nesting and YAML diagnostics (Node.js fallback) | `parseTapOutput` | `testResultProcessor.ts` |
 | `parsers/lcov-parser.ts` | LCOV → per-file lines, functions, branches | `parseLcov`, `LcovCoverageData` | `coverageProvider.ts` |
-| `reporting/structuredOutput.ts` | The `@@JTR_START::` framing: marker building, incremental extraction, one-shot parse | `extractStructuredMessages`, `parseStructuredResults`, `buildMarker` | `TestProcessRunner.ts`, `testResultProcessor.ts` |
+| `reporting/structuredOutput.ts` | The `@@JTR_START::` framing: marker building, incremental extraction, one-shot parse | `extractStructuredMessages`, `parseStructuredResults`, `buildMarker` | `runnerOutput.ts`, `testResultProcessor.ts` |
+| `reporting/runnerOutput.ts` | Splits a runner's output stream into structured messages and the text for the Test Results panel | `RunnerOutputStream`, `detectPrintedReports` | `TestProcessRunner.ts` |
 | `reporters/reporterPaths.ts` | Writes the three reporter templates to the temp directory once and returns their paths | `getReporterPaths` | `frameworkAdapters.ts`, `TestArgumentBuilder.ts` |
 | `reporters/jestReporterTemplate.js` | Jest reporter emitting a framed `JestResults` block | (file content, bundled as string) | `reporterPaths.ts` |
 | `reporters/vitestReporterTemplate.js` | Vitest reporter (`onTestRunEnd` / `onFinished`) emitting the block | | `reporterPaths.ts` |

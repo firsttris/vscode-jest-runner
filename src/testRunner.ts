@@ -33,9 +33,30 @@ export class TestRunner {
 
 	constructor(private readonly config: TestRunnerConfig) {}
 
-	public async runTestsOnPath(path: string): Promise<void> {
-		const command = this.buildCommand(path);
-		await this.executeCommand(command, path);
+	/** Without a path (Command Palette, keybinding) the active file is run. */
+	public async runTestsOnPath(path?: string): Promise<void> {
+		const targetPath = path ?? (await this.saveActiveFile());
+		if (!targetPath) {
+			return;
+		}
+
+		const command = this.buildCommand(targetPath);
+		await this.executeCommand(command, targetPath);
+	}
+
+	/** Saves the active file and returns its path, or tells that none is open. */
+	private async saveActiveFile(): Promise<string | undefined> {
+		const document = vscode.window.activeTextEditor?.document;
+		// Untitled files and the output panel are active editors too.
+		if (document?.uri.scheme !== 'file') {
+			vscode.window.showWarningMessage(
+				'Open a test file first, or right-click a test file or folder in the explorer.',
+			);
+			return undefined;
+		}
+
+		await document.save();
+		return document.fileName;
 	}
 
 	public async runCurrentTest(
@@ -77,16 +98,14 @@ export class TestRunner {
 	}
 
 	public async runPreviousTest(): Promise<void> {
-		const editor = vscode.window.activeTextEditor;
-		if (!editor) {
-			return;
-		}
-
 		if (!this.previousCommand) {
+			vscode.window.showInformationMessage(
+				'There is no previous test run to repeat yet.',
+			);
 			return;
 		}
 
-		await editor.document.save();
+		await vscode.window.activeTextEditor?.document.save();
 
 		if (typeof this.previousCommand === 'string') {
 			await this.runTerminalCommand(
@@ -100,12 +119,17 @@ export class TestRunner {
 		}
 	}
 
-	public async debugTestsOnPath(filePath: string): Promise<void> {
-		const debugConfig = this.config.getDebugConfiguration(filePath);
+	public async debugTestsOnPath(path?: string): Promise<void> {
+		const targetPath = path ?? (await this.saveActiveFile());
+		if (!targetPath) {
+			return;
+		}
+
+		const debugConfig = this.config.getDebugConfiguration(targetPath);
 
 		await this.executeDebugCommand({
 			config: debugConfig,
-			documentUri: vscode.Uri.file(filePath),
+			documentUri: vscode.Uri.file(targetPath),
 		});
 	}
 

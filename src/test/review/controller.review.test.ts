@@ -131,6 +131,7 @@ describe('DebugHandler', () => {
 		const getDebugConfiguration = jest.fn().mockReturnValue({});
 		const handler = new DebugHandler(controller, {
 			getDebugConfiguration,
+			getTestFramework: () => 'jest',
 		} as any);
 
 		await handler.debugHandler(
@@ -139,6 +140,30 @@ describe('DebugHandler', () => {
 		);
 
 		expect(getDebugConfiguration).toHaveBeenCalledWith(fileA, 'first');
+	});
+
+	it('debugs a node:test test by its full, anchored name', async () => {
+		jest
+			.spyOn(vscode.workspace, 'getWorkspaceFolder')
+			.mockReturnValue(folder('/ws', 0));
+		jest.spyOn(vscode.debug, 'startDebugging').mockResolvedValue(true);
+		const file = '/ws/a.test.ts';
+		const test = new TestItem(
+			`${file}:test:3:a works`,
+			'works',
+			vscode.Uri.file(file),
+		);
+		const getDebugConfiguration = jest.fn().mockReturnValue({});
+
+		await new DebugHandler(vscode.tests.createTestController('id', 'label'), {
+			getDebugConfiguration,
+			getTestFramework: () => 'node-test',
+		} as any).debugHandler(
+			{ include: [test], exclude: [] } as any,
+			new CancellationToken() as any,
+		);
+
+		expect(getDebugConfiguration).toHaveBeenCalledWith(file, '^a works$');
 	});
 });
 

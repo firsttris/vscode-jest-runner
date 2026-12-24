@@ -25,6 +25,58 @@ function emit(type, payload) {
 	} catch (_err) {}
 }
 
+// Longer values would flood the message and make the diff editor slow.
+const MAX_DIFF_LENGTH = 100000;
+
+/** Both values as text for the diff editor, if that shows a difference. */
+function toDiff(expected, actual, inspect) {
+	const format = (value) =>
+		inspect(value, {
+			depth: 20,
+			sorted: true,
+			compact: false,
+			customInspect: false,
+			maxArrayLength: 1000,
+			maxStringLength: null,
+		});
+	const strings = typeof expected === 'string' && typeof actual === 'string';
+	const diff = strings
+		? { expected, actual }
+		: { expected: format(expected), actual: format(actual) };
+	return isUsefulDiff(diff) ? diff : undefined;
+}
+
+// Values may lose what sets them apart on their way out of the test process.
+function isUsefulDiff({ expected, actual }) {
+	return (
+		expected !== actual &&
+		expected.length <= MAX_DIFF_LENGTH &&
+		actual.length <= MAX_DIFF_LENGTH
+	);
+}
+
+/** `expect.any()` and the like, also after a worker serialized them. */
+function hasAsymmetricMatcher(value, depth = 0) {
+	if (!value || typeof value !== 'object' || depth > 20) return false;
+	if (value.$$typeof || typeof value.inverse === 'boolean') return true;
+	return Object.values(value).some((v) => hasAsymmetricMatcher(v, depth + 1));
+}
+
+/** The compared values, when one matcher failed that reports them. */
+function extractDiff(failureDetails) {
+	if (failureDetails?.length !== 1) return undefined;
+	const result = failureDetails[0]?.matcherResult;
+	// A passing matcher failed the test because of `.not`.
+	if (result?.pass !== false) return undefined;
+	if (!('expected' in result) || !('actual' in result)) return undefined;
+	try {
+		if (hasAsymmetricMatcher(result.expected)) return undefined;
+		return toDiff(result.expected, result.actual, require('node:util').inspect);
+	} catch (_err) {
+		return undefined;
+	}
+}
+
 class JestStructuredReporter {
 	onRunComplete(_contexts, results) {
 		const mapped = {
@@ -47,6 +99,7 @@ class JestStructuredReporter {
 					status: assertion.status,
 					duration: assertion.duration,
 					failureMessages: assertion.failureMessages,
+					diff: extractDiff(assertion.failureDetails),
 					location:
 						assertion.location ||
 						(assertion.line
