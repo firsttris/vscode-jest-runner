@@ -2,7 +2,7 @@
   "name": "vscode-jest-runner",
   "displayName": "Jest / Vitest Runner",
   "description": "Run and debug Jest, Vitest, Node.js, Bun, Rstest and Deno tests with ease, right from your editor.",
-  "version": "0.4.155",
+  "version": "0.5.0",
   "publisher": "firsttris",
   "author": "Tristan Teufel",
   "homepage": "https://firsttris.github.io/vscode-jest-runner/",
