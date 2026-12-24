@@ -9,6 +9,7 @@ import {
 	parseCommandAndEnv,
 	quoteArgsForTerminal,
 	quoteForCmd,
+	toTerminalCommand,
 } from '../utils/ShellUtils';
 import { WorkspaceConfiguration } from './__mocks__/vscode';
 
@@ -135,6 +136,28 @@ describe('Windows spawning', () => {
 			expect(
 				quoteArgsForTerminal(['"shows %USERNAME%"'], 'C:\\WINDOWS\\cmd.exe'),
 			).toEqual(['"shows "^%"USERNAME"^%""']);
+		});
+	});
+
+	describe('toTerminalCommand', () => {
+		const gitBash = 'C:\\Program Files\\Git\\bin\\bash.exe';
+
+		it.each(['/^adds numbers$/', '/api/users works'])(
+			'keeps Git Bash from turning %s into a Windows path',
+			(name) => {
+				expect(
+					toTerminalCommand('deno', ['--filter', `"${name}"`], gitBash),
+				).toBe(`MSYS_NO_PATHCONV=1 deno --filter '${name}'`);
+			},
+		);
+
+		it('leaves other commands and shells alone', () => {
+			expect(toTerminalCommand('npx jest', ['-t', '"^adds$"'], gitBash)).toBe(
+				"npx jest -t '^adds$'",
+			);
+			expect(
+				toTerminalCommand('deno', ['"/^adds$/"'], 'C:\\WINDOWS\\cmd.exe'),
+			).toBe('deno "/^adds$/"');
 		});
 	});
 

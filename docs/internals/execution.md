@@ -177,7 +177,9 @@ Windows needs extra care in both paths, all of it in `utils/ShellUtils.ts`, `uti
 `quoteArgsForTerminal` then re-quotes those arguments for the shell that `vscode.env.shell` names: single
 quotes for PowerShell (with typographic quotes doubled and, for Windows PowerShell 5.1, backslash-escaped
 inner quotes) and for Git Bash, and `quoteForCmd` for cmd.exe, which doubles backslashes before quotes and
-writes every `%` outside the quotes as `^%` so `%VAR%` is not expanded.
+writes every `%` outside the quotes as `^%` so `%VAR%` is not expanded. In Git Bash, a filter that starts
+with a slash (Deno's `/^name$/`) also gets the prefix `MSYS_NO_PATHCONV=1`, or it would be rewritten to a Windows
+path.
 
 **`.cmd` shims when spawning.** Node refuses to spawn `npx.cmd` without a shell. `needsWindowsShell` checks
 whether the executable (searched on `PATH`) exists only as `.cmd`/`.bat` and no `.exe`/`.com`; then the whole
