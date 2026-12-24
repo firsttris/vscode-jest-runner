@@ -119,6 +119,9 @@ export const getTestSearchDirectories = (): string[] => {
 		: [];
 };
 
+export const getTestExplorerGrouping = (): 'folder' | 'suite' =>
+	getConfig('jestrunner.testExplorerGrouping', 'folder');
+
 export const isChangeDirectoryToWorkspaceRoot = (): boolean =>
 	getConfig('jestrunner.changeDirectoryToWorkspaceRoot', true);
 

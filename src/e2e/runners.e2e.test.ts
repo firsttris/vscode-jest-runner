@@ -13,7 +13,10 @@ import {
 	CancellationTokenSource,
 	TestController,
 	type TestItem,
+	Uri,
+	WorkspaceFolder,
 } from '../test/__mocks__/vscode';
+import { getSuiteItemsOfFile, getTestTree } from '../testTree';
 import {
 	addJestAndVitestProjects,
 	discover,
@@ -164,6 +167,66 @@ describe.each([
 			});
 		},
 	);
+});
+
+describe('Test Explorer runs grouped by suite', () => {
+	/** The top-level items of a file, as the Test Explorer shows them. */
+	const discoverSuites = (controller: TestController, file: string) => {
+		settings['jestrunner.testExplorerGrouping'] = 'suite';
+		const filePath = path.join(root, file);
+		getTestTree(controller as any).listFile(
+			new WorkspaceFolder(Uri.file(root)) as any,
+			filePath,
+		);
+		const link = (item: TestItem) =>
+			item.children.forEach((child) => {
+				child.parent = item;
+				link(child);
+			});
+		const items = getSuiteItemsOfFile(
+			controller as any,
+			filePath,
+		) as unknown as TestItem[];
+		items.forEach(link);
+		return items;
+	};
+
+	it.each(['jest-project', 'vitest-project'])(
+		'keeps suites of the same title in two files of %s apart',
+		async (project) => {
+			const controller = new TestController('e2e', 'e2e');
+			const [names] = discoverSuites(controller, `${project}/names.test.js`);
+			const [other] = discoverSuites(controller, `${project}/other.test.js`);
+			expect(names.label).toBe(other.label);
+
+			const single = await runTests(controller, [
+				findTest(names, 'plain'),
+				findTest(other, 'plain'),
+			]);
+			const whole = await runTests(controller, [names]);
+
+			withLogs(() => {
+				expect(single.passedInFiles).toEqual(['names.test.js > plain']);
+				expect(single.failedInFiles).toEqual(['other.test.js > plain']);
+				expect(whole.passed).toEqual([...SPECIAL_NAMES, 'plain'].sort());
+				expect(whole.failed).toEqual(['fails']);
+			});
+		},
+	);
+
+	it('runs only the selected node:test suite', async () => {
+		const ranFile = path.join(root, 'node-project/ran.txt');
+		fs.rmSync(ranFile, { force: true });
+		const controller = new TestController('e2e', 'e2e');
+		const [suiteA] = discoverSuites(controller, 'node-project/names.test.mjs');
+
+		const outcome = await runTests(controller, [suiteA]);
+
+		withLogs(() => {
+			expect(readIfExists(ranFile)).toBe('a works;');
+			expect(outcome.passed).toEqual(['works']);
+		});
+	});
 });
 
 describe.each([

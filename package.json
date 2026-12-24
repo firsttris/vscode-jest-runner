@@ -294,6 +294,20 @@
             "description": "Enable the Test Explorer integration using VS Code's Testing API",
             "scope": "window"
           },
+          "jestrunner.testExplorerGrouping": {
+            "type": "string",
+            "enum": [
+              "folder",
+              "suite"
+            ],
+            "enumDescriptions": [
+              "Folders, files, suites and tests",
+              "Only suites and tests, with the file name next to each outer suite"
+            ],
+            "default": "folder",
+            "description": "How the Test Explorer groups tests.",
+            "scope": "window"
+          },
           "jestrunner.enableESM": {
             "type": "boolean",
             "default": false,

@@ -216,7 +216,8 @@ src/
 ├── TerminalManager.ts            the reused terminals
 ├── TestRunnerCodeLensProvider.ts CodeLens actions incl. each-menus
 ├── TestController.ts             Test Explorer controller: profiles, discovery refresh
-├── testDiscovery.ts              workspace scan and test item tree
+├── testDiscovery.ts              workspace scan, folder, file and test items
+├── testTree.ts                   the Test Explorer tree, by folder or by suite
 ├── testResultProcessor.ts        results → TestRun states
 ├── testResultTypes.ts            the JestResults shape
 ├── coverageProvider.ts           coverage reports → VS Code coverage API

@@ -1,12 +1,9 @@
 import { resolve } from 'node:path';
 import * as vscode from 'vscode';
 import * as parser from '../parser';
-import {
-	discoverTests,
-	findTestFiles,
-	parseUnparsedFiles,
-} from '../testDiscovery';
+import { findTestFiles, parseUnparsedFiles } from '../testDiscovery';
 import type { TestRunnerConfig } from '../testRunnerConfig';
+import { discoverTests } from '../testTree';
 import { TestItem } from './__mocks__/vscode';
 
 // Mock vscode

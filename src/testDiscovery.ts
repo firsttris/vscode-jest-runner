@@ -18,29 +18,13 @@ import {
 	updateTestNameIfUsingProperties,
 } from './utils/TestNameUtils';
 
-export async function discoverTests(
-	workspaceFolder: vscode.WorkspaceFolder,
-	testController: vscode.TestController,
-	jestConfig: TestRunnerConfig,
-): Promise<void> {
-	const testFiles = await findTestFiles(workspaceFolder.uri.fsPath, jestConfig);
-
-	for (const [index, file] of testFiles.entries()) {
-		if (index > 0 && index % FILES_PER_BATCH === 0) {
-			await yieldToEventLoop();
-		}
-
-		getOrCreateFileTestItem(testController, workspaceFolder, file);
-	}
-}
-
 /**
  * Files are handled synchronously; yielding between batches keeps a large
  * workspace from blocking the extension host.
  */
-const FILES_PER_BATCH = 50;
+export const FILES_PER_BATCH = 50;
 
-const yieldToEventLoop = (): Promise<void> =>
+export const yieldToEventLoop = (): Promise<void> =>
 	new Promise((resolve) => setImmediate(resolve));
 
 /**
@@ -191,12 +175,26 @@ export function getOrCreateFileTestItem(
 	return testItem;
 }
 
+/** What takes the items of tests: an item, or the root of the tree. */
+export interface TestParent {
+	uri?: vscode.Uri;
+	children: Pick<vscode.TestItemCollection, 'add'>;
+}
+
 export function parseTestsInFile(
 	filePath: string,
 	parentItem: vscode.TestItem,
 	testController: vscode.TestController,
 ): void {
 	parentItem.canResolveChildren = false;
+	addTestsOfFile(filePath, parentItem, testController);
+}
+
+export function addTestsOfFile(
+	filePath: string,
+	parent: TestParent,
+	testController: vscode.TestController,
+): void {
 	try {
 		const testFile = parseTestFile(filePath);
 
@@ -204,12 +202,7 @@ export function parseTestsInFile(
 			return;
 		}
 
-		processTestNodes(
-			testFile.root.children,
-			parentItem,
-			filePath,
-			testController,
-		);
+		processTestNodes(testFile.root.children, parent, filePath, testController);
 	} catch (error) {
 		logError(`Error parsing tests in ${filePath}`, error);
 	}
@@ -217,7 +210,7 @@ export function parseTestsInFile(
 
 export function processTestNodes(
 	nodes: TestNode[],
-	parentItem: vscode.TestItem,
+	parentItem: TestParent,
 	filePath: string,
 	testController: vscode.TestController,
 	namePrefix: string = '',

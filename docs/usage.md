@@ -52,6 +52,11 @@ its tests instead of leaving them silently skipped.
 The tests of a file are read when you expand it, run it or open it in the editor, which keeps large projects fast.
 The filter box of the view therefore finds file names at once, but the tests of a file only from then on.
 
+With `"jestrunner.testExplorerGrouping": "suite"` the view starts with the outer `describe` blocks (and tests
+outside of any) of all files, without folders and files. Suites with the same title stay separate entries, with the
+file shown next to the title. The titles are only known once a file is read, so all test files are read at the
+start.
+
 Profiles in the view:
 
 | Profile | What it does |

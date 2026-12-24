@@ -6,8 +6,9 @@ import { TestFileWatcher } from './testController/TestFileWatcher';
 import { TestRunExecutor } from './testController/TestRunExecutor';
 import type { DetectionWatcher } from './testDetection/DetectionWatcher';
 import { testFileCache } from './testDetection/testFileCache';
-import { discoverTests, parseUnparsedFiles } from './testDiscovery';
+import { parseUnparsedFiles } from './testDiscovery';
 import { TestRunnerConfig } from './testRunnerConfig';
+import { clearTestTree, discoverTests } from './testTree';
 
 export class JestTestController {
 	private testController: vscode.TestController;
@@ -171,7 +172,7 @@ export class JestTestController {
 		cacheManager.invalidateAll();
 		testFileCache.invalidate();
 
-		this.testController.items.replace([]);
+		clearTestTree(this.testController);
 
 		if (vscode.workspace.workspaceFolders) {
 			for (const workspaceFolder of vscode.workspace.workspaceFolders) {

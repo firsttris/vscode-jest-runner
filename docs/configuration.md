@@ -11,6 +11,7 @@ Every `*Command` setting supports the variables `${workspaceFolder}`, `${workspa
 | `jestrunner.enableCodeLens` | boolean | `true` | Show the inline **Run** / **Debug** actions above tests. |
 | `jestrunner.codeLens` | string[] | `["run", "debug"]` | Which actions to show: `run`, `debug`, `watch`, `coverage`, `current-test-coverage`. |
 | `jestrunner.enableTestExplorer` | boolean | `false` | Show tests in the native Test Explorer with Run, Debug, Coverage and Update Snapshots profiles. |
+| `jestrunner.testExplorerGrouping` | `folder` \| `suite` | `folder` | `folder` shows folders, files, suites and tests. `suite` leaves out folders and files: the outer `describe` blocks are at the top, each with its file next to it. |
 | `jestrunner.preserveEditorFocus` | boolean | `false` | Keep the focus in the editor when the terminal opens. |
 | `jestrunner.enableDebugLogs` | boolean | `false` | Verbose logging in the **Jest Runner** output channel: parsed configs, patterns, commands. |
 | `jestrunner.maxBufferSize` | number | `50` | Maximum size in MB of the output a Test Explorer run may produce before it is killed. |

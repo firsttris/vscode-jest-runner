@@ -1,14 +1,7 @@
 import { statSync } from 'node:fs';
-import { dirname } from 'node:path';
 import * as vscode from 'vscode';
 import { testFileCache } from '../testDetection/testFileCache';
-import {
-	findFileTestItem,
-	findFolderTestItem,
-	getOrCreateFileTestItem,
-	isUnparsedFile,
-	parseTestsInFile,
-} from '../testDiscovery';
+import { getTestTree, type TestTree } from '../testTree';
 
 /**
  * Keeps the tree in sync with the test files. The detection caches are already
@@ -34,145 +27,87 @@ export class TestFileWatcher {
 	}
 
 	private setupFileWatcher(): void {
-		const onChange = this.sourceFiles.onDidChange((uri) => {
-			const item = findFileTestItem(
-				this.testController,
-				vscode.workspace.getWorkspaceFolder(uri),
-				uri.fsPath,
-			);
-			if (item && !isUnparsedFile(item)) {
-				this.reparse(uri.fsPath, item);
-			}
-		});
+		const onChange = this.sourceFiles.onDidChange((uri) =>
+			this.updateIfParsed(uri),
+		);
 
 		const onCreate = this.sourceFiles.onDidCreate((uri) => {
 			const workspaceFolder = vscode.workspace.getWorkspaceFolder(uri);
 			if (!workspaceFolder || !testFileCache.isTestFile(uri.fsPath)) {
 				return;
 			}
-			const testItem = getOrCreateFileTestItem(
-				this.testController,
-				workspaceFolder,
-				uri.fsPath,
-			);
-			if (!isUnparsedFile(testItem)) {
-				this.reparse(uri.fsPath, testItem);
-			}
+			this.updateIfParsed(uri);
+			this.tree.listFile(workspaceFolder, uri.fsPath);
 		});
 
 		const onDelete = this.sourceFiles.onDidDelete((uri) => {
 			this.parsedMtimes.delete(uri.fsPath);
-
-			this.testController.items.delete(uri.fsPath);
-
-			const workspaceFolder = vscode.workspace.getWorkspaceFolder(uri);
-			if (!workspaceFolder) {
-				return;
-			}
-
-			const parentItem = findFolderTestItem(
-				this.testController,
-				workspaceFolder,
-				dirname(uri.fsPath),
+			this.tree.removeFile(
+				vscode.workspace.getWorkspaceFolder(uri),
+				uri.fsPath,
 			);
-
-			if (parentItem) {
-				parentItem.children.delete(uri.fsPath);
-			}
 		});
 
 		this.disposables.push(onChange, onCreate, onDelete);
 	}
 
 	private setupDocumentOpenHandler(): void {
-		const openHandler = vscode.workspace.onDidOpenTextDocument((document) => {
-			const filePath = document.uri.fsPath;
-
-			if (!testFileCache.isTestFile(filePath)) {
-				return;
-			}
-
-			let testItem = this.testController.items.get(filePath);
-
-			if (!testItem) {
-				const workspaceFolder = vscode.workspace.getWorkspaceFolder(
-					document.uri,
-				);
-				if (workspaceFolder) {
-					testItem = getOrCreateFileTestItem(
-						this.testController,
-						workspaceFolder,
-						filePath,
-					);
-				}
-			}
-
-			if (testItem && testItem.children.size === 0) {
-				parseTestsInFile(filePath, testItem, this.testController);
-			}
-		});
-
-		this.disposables.push(openHandler);
+		this.disposables.push(
+			vscode.workspace.onDidOpenTextDocument((document) =>
+				this.addOpenDocument(document),
+			),
+		);
 		this.addOpenDocuments();
 	}
 
 	/** Open test files show their run buttons, so their tests are parsed. */
 	public addOpenDocuments(): void {
 		vscode.workspace.textDocuments.forEach((document) => {
-			const filePath = document.uri.fsPath;
-			if (testFileCache.isTestFile(filePath)) {
-				const workspaceFolder = vscode.workspace.getWorkspaceFolder(
-					document.uri,
-				);
-				if (workspaceFolder) {
-					const testItem = getOrCreateFileTestItem(
-						this.testController,
-						workspaceFolder,
-						filePath,
-					);
-					if (isUnparsedFile(testItem)) {
-						parseTestsInFile(filePath, testItem, this.testController);
-					}
-				}
-			}
+			this.addOpenDocument(document);
 		});
 	}
 
+	private addOpenDocument({ uri }: vscode.TextDocument): void {
+		if (!testFileCache.isTestFile(uri.fsPath)) {
+			return;
+		}
+		const workspaceFolder = vscode.workspace.getWorkspaceFolder(uri);
+		if (!this.tree.isParsed(workspaceFolder, uri.fsPath)) {
+			this.tree.parseFile(workspaceFolder, uri.fsPath);
+		}
+	}
+
 	private setupDocumentSaveHandler(): void {
-		const saveHandler = vscode.workspace.onDidSaveTextDocument((document) => {
-			const filePath = document.uri.fsPath;
-
-			if (!testFileCache.isTestFile(filePath)) {
-				return;
+		const saveHandler = vscode.workspace.onDidSaveTextDocument(({ uri }) => {
+			if (testFileCache.isTestFile(uri.fsPath)) {
+				this.update(uri);
 			}
-
-			let testItem = this.testController.items.get(filePath);
-
-			if (!testItem) {
-				const workspaceFolder = vscode.workspace.getWorkspaceFolder(
-					document.uri,
-				);
-
-				if (!workspaceFolder) {
-					return;
-				}
-
-				testItem = getOrCreateFileTestItem(
-					this.testController,
-					workspaceFolder,
-					filePath,
-				);
-			}
-
-			this.reparse(filePath, testItem);
 		});
 
 		this.disposables.push(saveHandler);
 	}
 
-	private reparse(filePath: string, item: vscode.TestItem): void {
+	/** The tree of the current grouping, which a setting may change. */
+	private get tree(): TestTree {
+		return getTestTree(this.testController);
+	}
+
+	private updateIfParsed(uri: vscode.Uri): void {
+		const workspaceFolder = vscode.workspace.getWorkspaceFolder(uri);
+		if (this.tree.isParsed(workspaceFolder, uri.fsPath)) {
+			this.update(uri);
+		}
+	}
+
+	private update(uri: vscode.Uri): void {
+		const filePath = uri.fsPath;
+		const workspaceFolder = vscode.workspace.getWorkspaceFolder(uri);
 		const mtime = getMtime(filePath);
-		if (mtime !== undefined && this.parsedMtimes.get(filePath) === mtime) {
+		if (
+			mtime !== undefined &&
+			this.parsedMtimes.get(filePath) === mtime &&
+			this.tree.isParsed(workspaceFolder, filePath)
+		) {
 			return;
 		}
 
@@ -181,8 +116,7 @@ export class TestFileWatcher {
 		} else {
 			this.parsedMtimes.set(filePath, mtime);
 		}
-		item.children.replace([]);
-		parseTestsInFile(filePath, item, this.testController);
+		this.tree.parseFile(workspaceFolder, filePath);
 	}
 
 	public dispose(): void {
