@@ -13,7 +13,6 @@ import {
 	normalizeArgsForNonShellSpawn,
 	parseCommandAndEnv,
 	quoteForCmd,
-	stripAnsi,
 } from '../utils/ShellUtils';
 
 interface ResolvedSpawnCommand {
@@ -128,87 +127,6 @@ function killProcessTree(child: ChildProcess): void {
 const showOutput = (run: vscode.TestRun, text: string): void => {
 	if (text) run.appendOutput(text);
 };
-
-export function executeTestCommandFast(
-	command: string,
-	args: string[],
-	token: vscode.CancellationToken,
-	test: vscode.TestItem,
-	run: vscode.TestRun,
-	cwd: string,
-	additionalEnv?: Record<string, string>,
-): Promise<void> {
-	return new Promise((resolve) => {
-		const resolvedCommand = resolveSpawnCommand(
-			command,
-			args,
-			cwd,
-			additionalEnv,
-		);
-
-		const jestProcess = spawnTestProcess(resolvedCommand, cwd);
-
-		let stdout = '';
-		let stderr = '';
-		let cancellationListener: vscode.Disposable | undefined;
-		let settled = false;
-		const stdoutStream = new RunnerOutputStream();
-		const stderrStream = new RunnerOutputStream();
-
-		// 'error', 'close' and cancellation can all fire for the same process;
-		// only the first one may report a result.
-		const settle = (report: () => void) => {
-			if (settled) return;
-			settled = true;
-			cancellationListener?.dispose();
-			showOutput(run, stdoutStream.flush());
-			showOutput(run, stderrStream.flush());
-			report();
-			resolve();
-		};
-
-		jestProcess.stdout?.on('data', (chunk: string) => {
-			stdout += chunk;
-			if (!settled) showOutput(run, stdoutStream.push(chunk).text);
-		});
-
-		jestProcess.stderr?.on('data', (chunk: string) => {
-			stderr += chunk;
-			if (!settled) showOutput(run, stderrStream.push(chunk).text);
-		});
-
-		jestProcess.on('error', (error) => {
-			settle(() =>
-				run.failed(
-					test,
-					new vscode.TestMessage(
-						`Failed to execute test runner: ${error.message}`,
-					),
-				),
-			);
-		});
-
-		jestProcess.on('close', (code) => {
-			settle(() => {
-				if (token.isCancellationRequested) {
-					run.skipped(test);
-				} else if (code === 0) {
-					run.passed(test);
-				} else {
-					const errorOutput = stderr || stdout || 'Test failed';
-					run.failed(test, new vscode.TestMessage(stripAnsi(errorOutput)));
-				}
-			});
-		});
-
-		cancellationListener = token.onCancellationRequested(() => {
-			settle(() => {
-				killProcessTree(jestProcess);
-				run.skipped(test);
-			});
-		});
-	});
-}
 
 export interface TestCommandResult {
 	output: string;

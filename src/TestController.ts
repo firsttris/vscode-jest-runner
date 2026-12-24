@@ -1,13 +1,15 @@
 import * as vscode from 'vscode';
 import { cacheManager } from './cache/CacheManager';
 import { CoverageProvider } from './coverageProvider';
+import { ContinuousRuns } from './testController/ContinuousRuns';
 import { DebugHandler } from './testController/DebugHandler';
 import { TestFileWatcher } from './testController/TestFileWatcher';
 import { TestRunExecutor } from './testController/TestRunExecutor';
 import type { DetectionWatcher } from './testDetection/DetectionWatcher';
 import { testFileCache } from './testDetection/testFileCache';
-import { discoverTests } from './testDiscovery';
+import { parseUnparsedFiles } from './testDiscovery';
 import { TestRunnerConfig } from './testRunnerConfig';
+import { clearTestTree, discoverTests } from './testTree';
 
 export class JestTestController {
 	private testController: vscode.TestController;
@@ -16,6 +18,7 @@ export class JestTestController {
 	private coverageProvider: CoverageProvider;
 
 	private testRunExecutor: TestRunExecutor;
+	private continuousRuns: ContinuousRuns;
 	private debugHandler: DebugHandler;
 	private fileWatcher: TestFileWatcher;
 
@@ -37,14 +40,27 @@ export class JestTestController {
 			this.jestConfig,
 			this.coverageProvider,
 		);
+		this.continuousRuns = new ContinuousRuns(
+			this.testController,
+			() => this.ensureTestsDiscovered(),
+			async (request, token) => {
+				await this.prepareRun(request, token);
+				return this.testRunExecutor.runHandler(request, token);
+			},
+		);
+		this.disposables.push(this.continuousRuns);
 		this.debugHandler = new DebugHandler(this.testController, this.jestConfig);
 		this.fileWatcher = new TestFileWatcher(
 			this.testController,
 			this.detectionWatcher.sourceFiles,
 		);
 
-		this.testController.resolveHandler = async () => {
-			await this.ensureTestsDiscovered();
+		this.testController.resolveHandler = async (item) => {
+			if (item) {
+				await parseUnparsedFiles([item], this.testController);
+			} else {
+				await this.ensureTestsDiscovered();
+			}
 		};
 
 		this.setupRunProfiles();
@@ -56,9 +72,14 @@ export class JestTestController {
 			'Run',
 			vscode.TestRunProfileKind.Run,
 			async (request, token) => {
-				await this.ensureTestsDiscovered();
+				if (request.continuous) {
+					return this.continuousRuns.start(request, token);
+				}
+				await this.prepareRun(request, token);
 				return this.testRunExecutor.runHandler(request, token);
 			},
+			true,
+			undefined,
 			true,
 		);
 
@@ -76,7 +97,7 @@ export class JestTestController {
 			'Coverage',
 			vscode.TestRunProfileKind.Coverage,
 			async (request, token) => {
-				await this.ensureTestsDiscovered();
+				await this.prepareRun(request, token);
 				return this.testRunExecutor.coverageHandler(request, token);
 			},
 			true,
@@ -89,10 +110,27 @@ export class JestTestController {
 			'Update Snapshots',
 			vscode.TestRunProfileKind.Run,
 			async (request, token) => {
-				await this.ensureTestsDiscovered();
+				await this.prepareRun(request, token);
 				return this.testRunExecutor.runHandler(request, token, ['-u']);
 			},
 			false,
+		);
+	}
+
+	/** Runs report to the items of the tests, so their files must be parsed. */
+	private async prepareRun(
+		request: vscode.TestRunRequest,
+		token: vscode.CancellationToken,
+	): Promise<void> {
+		await this.ensureTestsDiscovered();
+
+		const all: vscode.TestItem[] = [];
+		this.testController.items.forEach((item) => void all.push(item));
+		await parseUnparsedFiles(
+			request.include ?? all,
+			this.testController,
+			request.exclude,
+			token,
 		);
 	}
 
@@ -150,7 +188,7 @@ export class JestTestController {
 		cacheManager.invalidateAll();
 		testFileCache.invalidate();
 
-		this.testController.items.replace([]);
+		clearTestTree(this.testController);
 
 		if (vscode.workspace.workspaceFolders) {
 			for (const workspaceFolder of vscode.workspace.workspaceFolders) {
@@ -161,6 +199,7 @@ export class JestTestController {
 				);
 			}
 		}
+		this.fileWatcher.addOpenDocuments();
 		this.didFullDiscovery = true;
 	}
 

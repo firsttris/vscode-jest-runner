@@ -77,7 +77,7 @@ describe('execution review', () => {
 				'deno',
 				[],
 				false,
-				{} as TestRunnerConfig,
+				{ getRunOptions: () => null } as unknown as TestRunnerConfig,
 				controller,
 			);
 			// The spawn path unquotes the args before passing them on.
@@ -122,7 +122,7 @@ describe('execution review', () => {
 			} as unknown as vscode.TestController;
 			const config = {
 				getJestConfigPath: () => '',
-				runOptions: ['--testTimeout=60000'],
+				getRunOptions: () => ['--testTimeout=60000'],
 			} as unknown as TestRunnerConfig;
 
 			const args = buildTestArgs(

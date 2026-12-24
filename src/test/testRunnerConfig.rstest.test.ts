@@ -75,7 +75,7 @@ describe('TestRunnerConfig - Rstest Runner', () => {
 				.spyOn(vscode.workspace, 'getConfiguration')
 				.mockReturnValue(new WorkspaceConfiguration({}));
 
-			expect(config.rstestRunOptions).toBeNull();
+			expect(config.getRunOptions('rstest', undefined)).toBeNull();
 		});
 
 		it('should return configured options', () => {
@@ -85,7 +85,7 @@ describe('TestRunnerConfig - Rstest Runner', () => {
 				}),
 			);
 
-			expect(config.rstestRunOptions).toEqual(['--globals']);
+			expect(config.getRunOptions('rstest', undefined)).toEqual(['--globals']);
 		});
 	});
 

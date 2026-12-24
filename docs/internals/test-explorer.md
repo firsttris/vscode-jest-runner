@@ -1,7 +1,7 @@
 # Test Explorer
 
 With `jestrunner.enableTestExplorer`, Jest Runner registers a `vscode.TestController` and fills the native
-**Testing** view. The code is `src/TestController.ts`, `src/testDiscovery.ts` and the helpers in
+**Testing** view. The code is `src/TestController.ts`, `src/testDiscovery.ts`, `src/testTree.ts` and the helpers in
 `src/testController/`.
 
 ## Lifecycle
@@ -13,7 +13,7 @@ disposes it when the setting is switched off. The constructor wires up:
 flowchart TB
   TC["JestTestController<br/>vscode.tests.createTestController('jestVitestTestController')"]
   TC --> RP["run profiles<br/>Run · Debug · Coverage · Update Snapshots"]
-  TC --> RH["resolveHandler → ensureTestsDiscovered"]
+  TC --> RH["resolveHandler → ensureTestsDiscovered,<br/>or parse the expanded file"]
   TC --> TRE["TestRunExecutor<br/>Run, Coverage"]
   TC --> DH["DebugHandler<br/>Debug"]
   TC --> FW["TestFileWatcher<br/>files created / changed / deleted / opened / saved"]
@@ -24,31 +24,62 @@ flowchart TB
 
 | Profile | Kind | Handler | Default |
 |---|---|---|---|
-| Run | `Run` | `TestRunExecutor.runHandler` | yes |
+| Run | `Run` | `TestRunExecutor.runHandler`; for a continuous run `ContinuousRuns.start` | yes |
 | Debug | `Debug` | `DebugHandler.debugHandler` | yes |
 | Coverage | `Coverage` | `TestRunExecutor.coverageHandler`, with `loadDetailedCoverage` for the inline details | yes |
 | Update Snapshots | `Run` | `TestRunExecutor.runHandler` with `['-u']`, translated per framework | no |
 
 Every handler first awaits `ensureTestsDiscovered()`, so a run requested before the first scan (or during a
-refresh) sees the complete tree.
+refresh) sees all files. All but Debug then parse the requested files that are not parsed yet (`prepareRun`),
+since results are reported to the items of the tests. Debug starts a whole file without needing its tests.
+
+### Continuous runs
+
+`ContinuousRuns` (`testController/ContinuousRuns.ts`) repeats normal runs on save instead of keeping the watch
+processes of the runners alive, so results, cancellation and all frameworks work as in any other run. It listens to
+`onDidSaveTextDocument` only: a file watcher would also see what tests and builds write and loop. Saves are
+collected for 300 ms, which also lets `TestFileWatcher` parse the file first, and all runs go through one queue.
+Parsing replaces the test items, so a request is remembered by item ids, and tests that moved to another line are
+found by the id without its line.
 
 ## Discovery
 
 `discoverAllTests()` clears all caches and the tree, then runs `discoverTests` for each workspace folder:
 
 1. `findTestFiles` scans with `vscode.workspace.findFiles('**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}', '**/node_modules/**')`
-   below the workspace folder (or `jestrunner.projectPath`), and keeps the files for which
+   below each directory of `jestrunner.testSearchDirectories` (else `jestrunner.projectPath`, else the workspace
+   folder), and keeps the files for which
    `testFileCache.isTestFile` is true. The check runs in batches of 50 with a `setImmediate` yield in between,
    so a large workspace does not freeze the extension host.
 2. For each test file, `getOrCreateFileTestItem` creates the **folder chain** (`getOrCreateFolderTestItem`,
    one item per directory level, id = absolute path) and the **file item** (id = absolute path, label = base
    name).
-3. `parseTestsInFile` parses the file (see [Test File Parsing](test-parsing.md)) and `processTestNodes` adds
-   one item per `describe`/`it`: id `<file>:<type>:<line>:<full name>`, label = the (cleaned) name, `range`
-   from the node position, tag `suite` or `test`. Children are nested under their `describe`.
+3. `parseTestsInFile` parses the file (see [Test File Parsing](test-parsing.md)), sets
+   `canResolveChildren = false`, and `processTestNodes` adds one item per `describe`/`it`: id
+   `<file>:<type>:<line>:<full name>`, label = the (cleaned) name, `range` from the node position, tag `suite` or
+   `test`. Children are nested under their `describe`.
 
-The tree is therefore: workspace folder → folders → file → describe → test. Folder and file items carry
-`canResolveChildren = false`; the whole tree is built eagerly.
+Step 3 is not part of the scan. A file item starts with `canResolveChildren = true`, and its tests are parsed when
+the item is expanded (`resolveHandler`), before a run that includes it, and for files open in an editor, so that their
+run buttons show. A project with thousands of test files is therefore listed without parsing them.
+
+The tree is therefore: folders → file → describe → test, with no node for the workspace folder itself. The text
+filter of the Testing view only finds tests of files that have been parsed.
+
+### Grouping by suite
+
+`jestrunner.testExplorerGrouping` chooses one of two `TestTree`s in `src/testTree.ts`; discovery and
+`TestFileWatcher` only talk to that interface. The one above is `folder`.
+
+With `suite`, the outer `describe` and `it` items of all files are the top-level items. Their ids are the same and
+start with the file path, so suites with the same title in two files stay **separate items**, told apart by
+`description` (the relative path). They are not merged because an item has one `uri`, and results are matched per
+file. There is no file item, so:
+
+- files are parsed while they are listed, as nothing could be shown before,
+- `getSuiteItemsOfFile` remembers the items of each file, to replace or remove them, and to tell whether a run
+  covers the whole file (`isPartiallySelected`),
+- a file without recognizable tests gets an item of its own, so that it can be run.
 
 ### Refresh coordination
 
@@ -64,14 +95,14 @@ invalidated the [detection caches](test-detection.md#the-caches) when these hand
 
 | Event | Action |
 |---|---|
-| file changed on disk | if it has an item, re-parse (`reparse`) |
-| file created | if it is a test file, create its item and parse it |
+| file changed on disk | if it has an item with parsed tests, re-parse (`update`) |
+| file created | if it is a test file, create its item |
 | file deleted | remove the item from the root and from its folder item |
-| document opened | if it is a test file without children yet, create and parse |
+| document opened | if it is a test file not parsed yet, create and parse |
 | document saved | create the item if missing, re-parse |
-| extension start | parse every already open test document |
+| extension start, refresh | parse every open test document |
 
-`reparse` compares the file's modification time with the one it last parsed: a save fires both the save event
+`update` compares the file's modification time with the one it last parsed: a save fires both the save event
 and the file system watcher, and the second one finds the file unchanged and does nothing. Re-parsing replaces
 the file item's children, so ids of moved tests change and VS Code updates the view.
 

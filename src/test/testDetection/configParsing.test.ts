@@ -1,5 +1,6 @@
 import * as fs from 'node:fs';
 import { join, resolve } from 'node:path';
+import { cacheManager } from '../../cache/CacheManager';
 import { getCypressSpecPattern } from '../../testDetection/configParsers/cypressParser';
 import { getTestMatchFromJestConfig } from '../../testDetection/configParsers/jestParser';
 import {
@@ -26,6 +27,8 @@ const getIncludeFromVitestConfig = (configPath: string) => {
 	const patterns = getVitestConfig(configPath)?.flatMap((c) => c.patterns);
 	return patterns?.length ? patterns : undefined;
 };
+
+beforeEach(() => cacheManager.invalidateAll());
 
 describe('configParsing', () => {
 	describe('viteConfigHasTestAttribute', () => {

@@ -1,6 +1,14 @@
-import { basename, dirname, join, relative, resolve, sep } from 'node:path';
+import {
+	basename,
+	dirname,
+	isAbsolute,
+	join,
+	relative,
+	resolve,
+	sep,
+} from 'node:path';
 import * as vscode from 'vscode';
-import { getProjectPath } from './config/Settings';
+import { getProjectPath, getTestSearchDirectories } from './config/Settings';
 import { parseTestFile } from './parser';
 import { testFileCache } from './testDetection/testFileCache';
 import type { TestRunnerConfig } from './testRunnerConfig';
@@ -10,34 +18,48 @@ import {
 	updateTestNameIfUsingProperties,
 } from './utils/TestNameUtils';
 
-export async function discoverTests(
-	workspaceFolder: vscode.WorkspaceFolder,
-	testController: vscode.TestController,
-	jestConfig: TestRunnerConfig,
-): Promise<void> {
-	const testFiles = await findTestFiles(workspaceFolder.uri.fsPath, jestConfig);
+/**
+ * Files are handled synchronously; yielding between batches keeps a large
+ * workspace from blocking the extension host.
+ */
+export const FILES_PER_BATCH = 50;
 
-	for (const [index, file] of testFiles.entries()) {
-		// Parsing is synchronous; yield now and then so a large workspace does
-		// not block the extension host for the whole discovery.
+export const yieldToEventLoop = (): Promise<void> =>
+	new Promise((resolve) => setImmediate(resolve));
+
+/**
+ * File items are created without their tests, which are parsed once needed:
+ * when the item is expanded, run or open in an editor.
+ */
+export const isUnparsedFile = (item: vscode.TestItem): boolean =>
+	item.canResolveChildren;
+
+/** Parses the unparsed files in `items` and below them, except `exclude`. */
+export async function parseUnparsedFiles(
+	items: Iterable<vscode.TestItem>,
+	testController: vscode.TestController,
+	exclude: readonly vscode.TestItem[] = [],
+	token?: vscode.CancellationToken,
+): Promise<void> {
+	const files: vscode.TestItem[] = [];
+	const collect = (item: vscode.TestItem) => {
+		if (exclude.includes(item)) return;
+		if (isUnparsedFile(item)) files.push(item);
+		else item.children.forEach(collect);
+	};
+	for (const item of items) collect(item);
+
+	for (const [index, file] of files.entries()) {
 		if (index > 0 && index % FILES_PER_BATCH === 0) {
 			await yieldToEventLoop();
+			if (token?.isCancellationRequested) return;
 		}
-
-		const testItem = getOrCreateFileTestItem(
-			testController,
-			workspaceFolder,
-			file,
-		);
-
-		parseTestsInFile(file, testItem, testController);
+		// The yield may have let another run or an opened editor parse it.
+		if (file.uri && isUnparsedFile(file)) {
+			parseTestsInFile(file.uri.fsPath, file, testController);
+		}
 	}
 }
-
-const FILES_PER_BATCH = 50;
-
-const yieldToEventLoop = (): Promise<void> =>
-	new Promise((resolve) => setImmediate(resolve));
 
 export function getOrCreateFolderTestItem(
 	testController: vscode.TestController,
@@ -143,6 +165,7 @@ export function getOrCreateFileTestItem(
 	}
 
 	const testItem = testController.createTestItem(filePath, label, fileUri);
+	testItem.canResolveChildren = true;
 	if (parentItem) {
 		parentItem.children.add(testItem);
 	} else {
@@ -152,9 +175,24 @@ export function getOrCreateFileTestItem(
 	return testItem;
 }
 
+/** What takes the items of tests: an item, or the root of the tree. */
+export interface TestParent {
+	uri?: vscode.Uri;
+	children: Pick<vscode.TestItemCollection, 'add'>;
+}
+
 export function parseTestsInFile(
 	filePath: string,
 	parentItem: vscode.TestItem,
+	testController: vscode.TestController,
+): void {
+	parentItem.canResolveChildren = false;
+	addTestsOfFile(filePath, parentItem, testController);
+}
+
+export function addTestsOfFile(
+	filePath: string,
+	parent: TestParent,
 	testController: vscode.TestController,
 ): void {
 	try {
@@ -164,12 +202,7 @@ export function parseTestsInFile(
 			return;
 		}
 
-		processTestNodes(
-			testFile.root.children,
-			parentItem,
-			filePath,
-			testController,
-		);
+		processTestNodes(testFile.root.children, parent, filePath, testController);
 	} catch (error) {
 		logError(`Error parsing tests in ${filePath}`, error);
 	}
@@ -177,7 +210,7 @@ export function parseTestsInFile(
 
 export function processTestNodes(
 	nodes: TestNode[],
-	parentItem: vscode.TestItem,
+	parentItem: TestParent,
 	filePath: string,
 	testController: vscode.TestController,
 	namePrefix: string = '',
@@ -233,26 +266,49 @@ export function processTestNodes(
 	}
 }
 
+/**
+ * jestrunner.testSearchDirectories, else projectPath, else the whole folder.
+ * Directories inside another one are left out: it already covers them.
+ */
+function getSearchDirectories(folderPath: string): string[] {
+	const configured = getTestSearchDirectories(folderPath);
+	const directories = [
+		...new Set(
+			(configured.length > 0
+				? configured
+				: [getProjectPath(folderPath) || '']
+			).map((directory) => resolve(folderPath, directory)),
+		),
+	];
+	const isInside = (directory: string, other: string) => {
+		const path = relative(other, directory);
+		return path !== '' && !isAbsolute(path) && path.split(sep)[0] !== '..';
+	};
+	return directories.filter(
+		(directory) => !directories.some((other) => isInside(directory, other)),
+	);
+}
+
 export async function findTestFiles(
 	folderPath: string,
 	jestConfig: TestRunnerConfig,
 ): Promise<string[]> {
-	const configuredProjectPath = getProjectPath();
-	const discoveryRootPath = configuredProjectPath
-		? resolve(folderPath, configuredProjectPath)
-		: folderPath;
+	const directories = getSearchDirectories(folderPath);
+	logDebug(`Searching for tests in ${directories.join(', ')}`);
 
-	if (configuredProjectPath) {
-		logDebug(
-			`Using jestrunner.projectPath for discovery root: ${discoveryRootPath}`,
+	const files: vscode.Uri[] = [];
+	for (const directory of directories) {
+		const pattern = new vscode.RelativePattern(
+			directory,
+			jestConfig.getAllPotentialSourceFiles(),
 		);
+		for (const file of await vscode.workspace.findFiles(
+			pattern,
+			'**/node_modules/**',
+		)) {
+			files.push(file);
+		}
 	}
-
-	const pattern = new vscode.RelativePattern(
-		discoveryRootPath,
-		jestConfig.getAllPotentialSourceFiles(),
-	);
-	const files = await vscode.workspace.findFiles(pattern, '**/node_modules/**');
 
 	const testFiles: string[] = [];
 	for (const [index, file] of files.entries()) {

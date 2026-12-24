@@ -111,7 +111,7 @@ of Vitest 5. `jestrunner.vitestRunOptions` falls back to `jestrunner.runOptions`
 **Debug**: the resolved `vitest.mjs` is the program; `jestrunner.vitestDebugOptions` is merged on top.
 
 **Results**: a reporter added by Jest Runner (`--reporter=<tmp>/vitest-reporter.cjs`, next to
-`--reporter=json --reporter=default`) that works with Vitest 2 to 5.
+`--reporter=default`) that works with Vitest 2 to 5.
 
 **Coverage**: `--coverage --coverage.reporter json --coverage.reportOnFailure` is added, so a failing run still
 produces a report. A coverage provider package must be installed.
@@ -132,7 +132,10 @@ recognized; `test.step` is not a test of its own.
 
 **Debug**: the `playwright` CLI of `@playwright/test` is the program, `--workers=1` is added.
 
-**Results**: Playwright's output is parsed as JSON; coverage is not supported.
+**Results**: the Test Explorer adds a reporter through the environment variable `PW_TEST_REPORTER`, so the reporters
+of your config keep running and their output is shown. A test that runs in several projects (browsers) fails when
+it fails in one of them; the message names the project. A test that passes on a retry counts as passed. Coverage is
+not supported.
 
 ## Rstest
 
@@ -203,7 +206,8 @@ since version 22; Node.js 20 and older compare only the test's own name, so ther
 
 **Debug**: `node --test [--test-name-pattern <name>] <file>` with the `node` debug type.
 
-**Coverage**: `--experimental-test-coverage` plus an `lcov` reporter writing `lcov.info`.
+**Coverage**: `--experimental-test-coverage` plus an `lcov` reporter. The Test Explorer lets it write to
+a temporary file, a terminal run to `lcov.info`.
 
 ## Jest and Vitest side by side
 

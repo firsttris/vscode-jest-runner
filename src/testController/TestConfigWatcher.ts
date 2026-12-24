@@ -47,42 +47,33 @@ export class TestConfigWatcher {
 		this.customConfigWatchers.forEach((w) => void w.dispose());
 		this.customConfigWatchers = [];
 
-		const customPaths = new Set<string>();
-
-		const jestConfigPath = Settings.getJestConfigPath();
-		const vitestConfigPath = Settings.getVitestConfigPath();
-
-		const addPaths = (config: string | Record<string, string> | undefined) => {
-			if (typeof config === 'string') {
-				customPaths.add(config);
-			} else if (config && typeof config === 'object') {
-				Object.values(config).forEach((path) => void customPaths.add(path));
-			}
-		};
-
-		addPaths(jestConfigPath);
-		addPaths(vitestConfigPath);
-
-		const handleConfigChange = () => this._onDidChange.fire();
-
-		// Resolve like ConfigResolver: relative to projectPath inside each
-		// workspace folder.
-		const projectPath = Settings.getProjectPath() || '';
+		// Resolved like ConfigResolver does: relative to the projectPath of
+		// each workspace folder.
+		const resolvedPaths = new Set<string>();
 		const folderPaths = vscode.workspace.workspaceFolders?.map(
 			(f) => f.uri.fsPath,
-		) ?? [''];
-		const resolvedPaths = new Set<string>();
-		for (const configPath of customPaths) {
-			if (!configPath) continue;
-			if (isAbsolute(configPath)) {
-				resolvedPaths.add(configPath);
-				continue;
-			}
-			for (const folderPath of folderPaths) {
-				resolvedPaths.add(resolve(folderPath, projectPath, configPath));
+		) ?? [undefined];
+		for (const folderPath of folderPaths) {
+			const projectPath = Settings.getProjectPath(folderPath) || '';
+			for (const config of [
+				Settings.getJestConfigPath(folderPath),
+				Settings.getVitestConfigPath(folderPath),
+				Settings.getPlaywrightConfigPath(folderPath),
+			]) {
+				const configPaths =
+					typeof config === 'object' ? Object.values(config ?? {}) : [config];
+				for (const configPath of configPaths) {
+					if (!configPath) continue;
+					resolvedPaths.add(
+						isAbsolute(configPath)
+							? configPath
+							: resolve(folderPath ?? '', projectPath, configPath),
+					);
+				}
 			}
 		}
 
+		const handleConfigChange = () => this._onDidChange.fire();
 		for (const resolvedPath of resolvedPaths) {
 			const watcher = vscode.workspace.createFileSystemWatcher(resolvedPath);
 			watcher.onDidChange(handleConfigChange);

@@ -74,12 +74,12 @@ describe('TestRunnerCodeLensProvider', () => {
 
 	describe('constructor', () => {
 		it('should create instance with run option', () => {
-			codeLensProvider = new TestRunnerCodeLensProvider(['run']);
+			codeLensProvider = new TestRunnerCodeLensProvider(() => ['run']);
 			expect(codeLensProvider).toBeDefined();
 		});
 
 		it('should create instance with multiple options', () => {
-			codeLensProvider = new TestRunnerCodeLensProvider([
+			codeLensProvider = new TestRunnerCodeLensProvider(() => [
 				'run',
 				'debug',
 				'watch',
@@ -90,7 +90,7 @@ describe('TestRunnerCodeLensProvider', () => {
 
 	describe('provideCodeLenses', () => {
 		beforeEach(() => {
-			codeLensProvider = new TestRunnerCodeLensProvider(['run', 'debug']);
+			codeLensProvider = new TestRunnerCodeLensProvider(() => ['run', 'debug']);
 		});
 
 		it('should provide code lenses for test file', async () => {
@@ -153,7 +153,7 @@ describe('TestRunnerCodeLensProvider', () => {
 
 	describe('include/exclude patterns', () => {
 		beforeEach(() => {
-			codeLensProvider = new TestRunnerCodeLensProvider(['run']);
+			codeLensProvider = new TestRunnerCodeLensProvider(() => ['run']);
 		});
 
 		it('should not provide lenses when file is not in include pattern', async () => {
@@ -206,7 +206,7 @@ describe('TestRunnerCodeLensProvider', () => {
 
 	describe('code lens commands', () => {
 		it('should create run command with correct title and command', async () => {
-			codeLensProvider = new TestRunnerCodeLensProvider(['run']);
+			codeLensProvider = new TestRunnerCodeLensProvider(() => ['run']);
 			const codeLenses = await codeLensProvider.provideCodeLenses(mockDocument);
 
 			const runLens = codeLenses.find(
@@ -217,7 +217,7 @@ describe('TestRunnerCodeLensProvider', () => {
 		});
 
 		it('should create debug command with correct title and command', async () => {
-			codeLensProvider = new TestRunnerCodeLensProvider(['debug']);
+			codeLensProvider = new TestRunnerCodeLensProvider(() => ['debug']);
 			const codeLenses = await codeLensProvider.provideCodeLenses(mockDocument);
 
 			const debugLens = codeLenses.find(
@@ -228,7 +228,7 @@ describe('TestRunnerCodeLensProvider', () => {
 		});
 
 		it('should create watch command with correct title and command', async () => {
-			codeLensProvider = new TestRunnerCodeLensProvider(['watch']);
+			codeLensProvider = new TestRunnerCodeLensProvider(() => ['watch']);
 			const codeLenses = await codeLensProvider.provideCodeLenses(mockDocument);
 
 			const watchLens = codeLenses.find(
@@ -239,7 +239,7 @@ describe('TestRunnerCodeLensProvider', () => {
 		});
 
 		it('should create coverage command with correct title and command', async () => {
-			codeLensProvider = new TestRunnerCodeLensProvider(['coverage']);
+			codeLensProvider = new TestRunnerCodeLensProvider(() => ['coverage']);
 			const codeLenses = await codeLensProvider.provideCodeLenses(mockDocument);
 
 			const coverageLens = codeLenses.find(
@@ -250,7 +250,7 @@ describe('TestRunnerCodeLensProvider', () => {
 		});
 
 		it('should create current-test-coverage command with correct title and command', async () => {
-			codeLensProvider = new TestRunnerCodeLensProvider([
+			codeLensProvider = new TestRunnerCodeLensProvider(() => [
 				'current-test-coverage',
 			]);
 			const codeLenses = await codeLensProvider.provideCodeLenses(mockDocument);
@@ -261,14 +261,14 @@ describe('TestRunnerCodeLensProvider', () => {
 			);
 			expect(coverageLens).toBeDefined();
 			expect(coverageLens.command?.title).toBe(
-				'Run --collectCoverageFrom (target file/dir)',
+				'Run --coverage (file under test)',
 			);
 		});
 	});
 
 	describe('nested test structures', () => {
 		it('should provide lenses for nested describe blocks', async () => {
-			codeLensProvider = new TestRunnerCodeLensProvider(['run']);
+			codeLensProvider = new TestRunnerCodeLensProvider(() => ['run']);
 			mockDocument.getText = jest.fn().mockReturnValue(`
         describe('Outer Suite', () => {
           describe('Inner Suite', () => {
@@ -315,7 +315,7 @@ describe('TestRunnerCodeLensProvider', () => {
 		});
 
 		it('should provide lenses for multiple tests in same suite', async () => {
-			codeLensProvider = new TestRunnerCodeLensProvider(['run']);
+			codeLensProvider = new TestRunnerCodeLensProvider(() => ['run']);
 			mockDocument.getText = jest.fn().mockReturnValue(`
         describe('Suite', () => {
           it('test 1', () => {});
@@ -371,7 +371,7 @@ describe('TestRunnerCodeLensProvider', () => {
 
 	describe('test.each and describe.each', () => {
 		it('should provide lenses for test.each', async () => {
-			codeLensProvider = new TestRunnerCodeLensProvider(['run']);
+			codeLensProvider = new TestRunnerCodeLensProvider(() => ['run']);
 			mockDocument.getText = jest.fn().mockReturnValue(`
         test.each([
           [1, 2, 3],
@@ -401,7 +401,7 @@ describe('TestRunnerCodeLensProvider', () => {
 		});
 
 		it('should provide lenses for describe.each', async () => {
-			codeLensProvider = new TestRunnerCodeLensProvider(['run']);
+			codeLensProvider = new TestRunnerCodeLensProvider(() => ['run']);
 			mockDocument.getText = jest.fn().mockReturnValue(`
         describe.each([
           ['Apple', 'red'],
@@ -442,7 +442,7 @@ describe('TestRunnerCodeLensProvider', () => {
 		});
 
 		it('should resolve $placeholders for code lens test-name patterns', async () => {
-			codeLensProvider = new TestRunnerCodeLensProvider(['run', 'debug']);
+			codeLensProvider = new TestRunnerCodeLensProvider(() => ['run', 'debug']);
 			mockDocument.getText = jest.fn().mockReturnValue(`
         const cases = [{ title: 'test 1' }];
         describe.each(cases)('xyz by $title', (testCase) => {
@@ -487,7 +487,7 @@ describe('TestRunnerCodeLensProvider', () => {
 		});
 
 		it('should provide individual lenses and "Run All" for it.each expanded tests', async () => {
-			codeLensProvider = new TestRunnerCodeLensProvider(['run', 'debug']);
+			codeLensProvider = new TestRunnerCodeLensProvider(() => ['run', 'debug']);
 			mockDocument.getText = jest.fn().mockReturnValue(`
         it.each([1, 2, 3])('test %s', (n) => {
           expect(n).toBeTruthy();
@@ -564,7 +564,7 @@ describe('TestRunnerCodeLensProvider', () => {
 		});
 
 		it('should provide individual lenses and "Run All" for describe.each expanded suites', async () => {
-			codeLensProvider = new TestRunnerCodeLensProvider(['run', 'debug']);
+			codeLensProvider = new TestRunnerCodeLensProvider(() => ['run', 'debug']);
 			mockDocument.getText = jest.fn().mockReturnValue(`
         const cases = [{ title: 'A' }, { title: 'B' }];
         describe.each(cases)('group $title', () => {});
@@ -623,7 +623,7 @@ describe('TestRunnerCodeLensProvider', () => {
 		});
 
 		it('should provide Run All and indexed lenses for nested it inside describe.each', async () => {
-			codeLensProvider = new TestRunnerCodeLensProvider(['run', 'debug']);
+			codeLensProvider = new TestRunnerCodeLensProvider(() => ['run', 'debug']);
 			mockDocument.getText = jest.fn().mockReturnValue(`
         const cases = [
           { title: 'test 1', id: 42 },
@@ -711,7 +711,7 @@ describe('TestRunnerCodeLensProvider', () => {
 		});
 
 		it('should provide indexed Run/Debug lenses for real it.each(cases) parser output', async () => {
-			codeLensProvider = new TestRunnerCodeLensProvider(['run', 'debug']);
+			codeLensProvider = new TestRunnerCodeLensProvider(() => ['run', 'debug']);
 			mockDocument.getText = jest.fn().mockReturnValue(`
         describe("computeTierFromScore", () => {
           const basicContext = { isPrimary: true } as any
@@ -768,7 +768,7 @@ describe('TestRunnerCodeLensProvider', () => {
 		});
 
 		it('should include all nested describe ancestors in Run All pattern for it.each', async () => {
-			codeLensProvider = new TestRunnerCodeLensProvider(['run', 'debug']);
+			codeLensProvider = new TestRunnerCodeLensProvider(() => ['run', 'debug']);
 			mockDocument.getText = jest.fn().mockReturnValue(`
         describe('Level one', () => {
           describe('Level two', () => {

@@ -1,8 +1,10 @@
 import { resolve } from 'node:path';
 import * as vscode from 'vscode';
 import * as parser from '../parser';
-import { discoverTests } from '../testDiscovery';
+import { findTestFiles, parseUnparsedFiles } from '../testDiscovery';
 import type { TestRunnerConfig } from '../testRunnerConfig';
+import { discoverTests } from '../testTree';
+import { TestItem } from './__mocks__/vscode';
 
 // Mock vscode
 const mockCreateTestItem = jest.fn();
@@ -153,6 +155,48 @@ describe('discoverTests - hierarchical', () => {
 		);
 	});
 
+	it.each([
+		[
+			'each of them once',
+			['packages/a', './apps/web', 'packages/a/'],
+			['packages/a', 'apps/web'],
+		],
+		[
+			'none below another one',
+			['packages/a/src', 'packages', 'packages-old'],
+			['packages', 'packages-old'],
+		],
+		['an absolute one', ['/external/repo'], ['/external/repo']],
+		['projectPath when the list is empty', [], ['app']],
+	])(
+		'searches the configured directories: %s',
+		async (_, configured, searched) => {
+			jest.spyOn(vscode.workspace, 'getConfiguration').mockReturnValue({
+				get: (key: string, defaultValue?: unknown) =>
+					({
+						'jestrunner.projectPath': 'app',
+						'jestrunner.testSearchDirectories': configured,
+					})[key] ?? defaultValue,
+			} as any);
+			const findFiles = jest
+				.fn()
+				.mockImplementation(async ({ base }) => [
+					{ fsPath: resolve(base, 'cart.test.ts') },
+				]);
+			vscode.workspace.findFiles = findFiles;
+
+			const files = await findTestFiles('/root', mockJestConfig);
+
+			const directories = searched.map((dir) => resolve('/root', dir));
+			expect(findFiles.mock.calls.map(([{ base }]) => base)).toEqual(
+				directories,
+			);
+			expect(files).toEqual(
+				directories.map((dir) => resolve(dir, 'cart.test.ts')),
+			);
+		},
+	);
+
 	it('should not create test items when configured projectPath has no matches', async () => {
 		jest.spyOn(vscode.workspace, 'getConfiguration').mockReturnValue({
 			get: jest.fn((key: string, defaultValue?: unknown) => {
@@ -184,30 +228,60 @@ describe('discoverTests - hierarchical', () => {
 		expect(mockCreateTestItem).not.toHaveBeenCalled();
 	});
 
-	it('parses every file without blocking the event loop throughout', async () => {
-		const files = Array.from({ length: 120 }, (_, i) => ({
-			fsPath: `/root/test${i}.test.ts`,
-		}));
-		vscode.workspace.findFiles = jest.fn().mockResolvedValue(files);
+	describe('with many files', () => {
+		const fileCount = 120;
 
-		let otherWorkRan = false;
-		setImmediate(() => {
-			otherWorkRan = true;
+		/** Runs `action` and tells whether other work got a turn meanwhile. */
+		const letsOtherWorkRun = async (action: () => Promise<void>) => {
+			let otherWorkRan = false;
+			setImmediate(() => {
+				otherWorkRan = true;
+			});
+			await action();
+			return otherWorkRan;
+		};
+
+		beforeEach(() => {
+			vscode.workspace.findFiles = jest.fn().mockResolvedValue(
+				Array.from({ length: fileCount }, (_, i) => ({
+					fsPath: `/root/test${i}.test.ts`,
+				})),
+			);
 		});
-		let otherWorkRanBeforeDiscoveryEnded = false;
 
-		await discoverTests(
-			mockWorkspaceFolder,
-			mockTestController,
-			mockJestConfig,
-		).then(() => {
-			otherWorkRanBeforeDiscoveryEnded = otherWorkRan;
+		it('lists the files without parsing them or blocking the event loop', async () => {
+			expect(
+				await letsOtherWorkRun(() =>
+					discoverTests(
+						mockWorkspaceFolder,
+						mockTestController,
+						mockJestConfig,
+					),
+				),
+			).toBe(true);
+
+			expect(parser.parseTestFile).not.toHaveBeenCalled();
 		});
 
-		expect(parser.parseTestFile).toHaveBeenCalledTimes(120);
-		expect(parser.parseTestFile).toHaveBeenLastCalledWith(
-			'/root/test119.test.ts',
-		);
-		expect(otherWorkRanBeforeDiscoveryEnded).toBe(true);
+		it('parses each file once when asked to, without blocking', async () => {
+			const files = Array.from({ length: fileCount }, (_, i) => {
+				const item = new TestItem(`f${i}`, `f${i}`, {
+					fsPath: `/root/f${i}`,
+				} as any);
+				item.canResolveChildren = true;
+				return item as any;
+			});
+
+			expect(
+				await letsOtherWorkRun(async () => {
+					await Promise.all([
+						parseUnparsedFiles(files, mockTestController),
+						parseUnparsedFiles(files, mockTestController),
+					]);
+				}),
+			).toBe(true);
+
+			expect(parser.parseTestFile).toHaveBeenCalledTimes(fileCount);
+		});
 	});
 });

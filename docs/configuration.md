@@ -11,6 +11,7 @@ Every `*Command` setting supports the variables `${workspaceFolder}`, `${workspa
 | `jestrunner.enableCodeLens` | boolean | `true` | Show the inline **Run** / **Debug** actions above tests. |
 | `jestrunner.codeLens` | string[] | `["run", "debug"]` | Which actions to show: `run`, `debug`, `watch`, `coverage`, `current-test-coverage`. |
 | `jestrunner.enableTestExplorer` | boolean | `false` | Show tests in the native Test Explorer with Run, Debug, Coverage and Update Snapshots profiles. |
+| `jestrunner.testExplorerGrouping` | `folder` \| `suite` | `folder` | `folder` shows folders, files, suites and tests. `suite` leaves out folders and files: the outer `describe` blocks are at the top, each with its file next to it. |
 | `jestrunner.preserveEditorFocus` | boolean | `false` | Keep the focus in the editor when the terminal opens. |
 | `jestrunner.enableDebugLogs` | boolean | `false` | Verbose logging in the **Jest Runner** output channel: parsed configs, patterns, commands. |
 | `jestrunner.maxBufferSize` | number | `50` | Maximum size in MB of the output a Test Explorer run may produce before it is killed. |
@@ -28,6 +29,7 @@ Every `*Command` setting supports the variables `${workspaceFolder}`, `${workspa
 | Setting | Type | Default | Description |
 |---|---|---|---|
 | `jestrunner.projectPath` | string | `""` | Directory to run tests from, absolute or relative to the workspace folder (`./packages/app`). Also the root for Test Explorer discovery. |
+| `jestrunner.testSearchDirectories` | string[] | `[]` | Directories the Test Explorer searches for tests, absolute or relative to the workspace folder: `["packages/app", "packages/api"]`. In a large monorepo this avoids scanning the rest. Empty: `projectPath`, else the whole workspace folder. |
 | `jestrunner.changeDirectoryToWorkspaceRoot` | boolean | `true` | Change into a directory before running. Order: `projectPath`, then the directory of the nearest framework config or `package.json`, then the workspace folder. |
 | `jestrunner.useNearestConfig` | boolean | `false` | Look for the nearest config file above the test file instead of the one at the root. For nested projects. With `false` and no `configPath`, no `-c` is passed and the framework resolves the config itself. |
 | `jestrunner.configPath` | string or object | `""` | Jest config, relative to `projectPath` or the workspace folder. As an object it maps globs to configs, first match wins: `{"**/*.it.spec.ts": "jest.it.config.js", "**/*.spec.ts": "jest.config.js"}`. |
@@ -106,8 +108,18 @@ file and name filter to your `runtimeArgs`.
 - **User settings** for personal preferences such as `enableTestExplorer`, `codeLens` or `preserveEditorFocus`.
 - **Workspace settings** (`.vscode/settings.json`) for project facts such as `jestCommand`, `configPath` or
   `projectPath`, so every contributor gets them.
-- In a **multi-root workspace** the settings are read per workspace; `scope: window` settings apply to the
-  whole window.
+- **Folder settings** (`<folder>/.vscode/settings.json` in a **multi-root workspace**) for what differs between
+  the folders. The settings of the folder that holds the test file apply, in the terminal, the Test Explorer,
+  when debugging and for the CodeLens actions. A file outside every folder uses the workspace and user settings.
+  Only `enableTestExplorer`, `testExplorerGrouping`, `preserveEditorFocus`, `enableDebugLogs` and
+  `maxBufferSize` apply to the whole window and are ignored in a folder.
+
+```json title="packages/legacy/.vscode/settings.json"
+{
+  "jestrunner.jestCommand": "npm test --",
+  "jestrunner.projectPath": "app"
+}
+```
 
 A change to any `jestrunner.*` setting takes effect without reloading the window: it clears the detection caches,
 updates the CodeLens actions and, with the Test Explorer enabled, re-discovers the tests.

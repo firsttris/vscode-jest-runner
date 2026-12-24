@@ -5,6 +5,7 @@ src/**
 docs/**
 .gitignore
 tsconfig.json
+tsconfig.test.json
 node_modules/**
 webpack.config.js
 coverage/**

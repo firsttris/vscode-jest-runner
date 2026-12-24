@@ -63,7 +63,7 @@ describe('TestRunnerConfig - Deno Runner', () => {
 				.spyOn(vscode.workspace, 'getConfiguration')
 				.mockReturnValue(new WorkspaceConfiguration({}));
 
-			expect(config.denoRunOptions).toBeNull();
+			expect(config.getRunOptions('deno', undefined)).toBeNull();
 		});
 
 		it('should return configured options', () => {
@@ -73,7 +73,7 @@ describe('TestRunnerConfig - Deno Runner', () => {
 				}),
 			);
 
-			expect(config.denoRunOptions).toEqual(['--allow-net']);
+			expect(config.getRunOptions('deno', undefined)).toEqual(['--allow-net']);
 		});
 	});
 

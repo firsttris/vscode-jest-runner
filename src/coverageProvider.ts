@@ -253,13 +253,14 @@ export class CoverageProvider {
 		return true;
 	}
 
-	private async readLcovCoverage(
+	/** Relative source paths in the report are resolved against `baseDir`. */
+	public async readLcovCoverage(
 		lcovPath: string,
+		baseDir = dirname(lcovPath),
 	): Promise<CoverageMap | undefined> {
 		try {
 			const data = await parseLcov(lcovPath);
 			const coverageMap: CoverageMap = {};
-			const baseDir = dirname(lcovPath);
 
 			for (const file of data) {
 				if (!file.file) {

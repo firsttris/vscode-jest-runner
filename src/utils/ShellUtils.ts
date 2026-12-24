@@ -219,6 +219,30 @@ export function quoteArgsForTerminal(
 }
 
 /**
+ * The command line for the integrated terminal. Git Bash rewrites arguments
+ * of native programs that start with a slash to Windows paths, which breaks a
+ * name filter such as Deno's `/^adds$/`, so that is turned off when one of the
+ * args quoted by quote() does. It stays on otherwise, as a custom command may
+ * rely on it (`node /c/tools/jest.js`).
+ */
+export function toTerminalCommand(
+	command: string,
+	args: string[],
+	shellPath: string | undefined,
+): string {
+	const commandLine = [command, ...quoteArgsForTerminal(args, shellPath)].join(
+		' ',
+	);
+	const isRewritten =
+		isWindows() &&
+		shellPath !== undefined &&
+		getTerminalShell(shellPath) === 'posix' &&
+		args.some((arg) => arg.startsWith('"/'));
+
+	return isRewritten ? `MSYS_NO_PATHCONV=1 ${commandLine}` : commandLine;
+}
+
+/**
  * Quotes `arg` as one word of a cmd.exe command line that is then split into
  * argv by the C runtime of the started program.
  *

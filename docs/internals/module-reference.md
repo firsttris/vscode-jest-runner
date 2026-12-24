@@ -22,14 +22,16 @@ once.
 | File | Responsibility | Key exports | Used by |
 |---|---|---|---|
 | `TestController.ts` | Creates the `vscode.TestController`, the four run profiles, the file watcher; serializes full discoveries | `JestTestController` | `extension.ts` |
-| `testDiscovery.ts` | Workspace scan for test files; folder / file / test item creation; parsing a file into items | `discoverTests`, `findTestFiles`, `getOrCreateFileTestItem`, `getOrCreateFolderTestItem`, `findFileTestItem`, `findFolderTestItem`, `parseTestsInFile`, `processTestNodes` | `TestController.ts`, `TestFileWatcher` |
-| `testController/TestRunExecutor.ts` | Run and Coverage handlers: grouping into run contexts, fast vs. standard mode, Windows command length handling, JUnit file pickup, Deno coverage conversion, coverage processing | `TestRunExecutor` | `TestController.ts` |
+| `testDiscovery.ts` | Workspace scan for test files; folder / file / test item creation; parsing a file into items | `findTestFiles`, `getOrCreateFileTestItem`, `getOrCreateFolderTestItem`, `findFileTestItem`, `findFolderTestItem`, `parseTestsInFile`, `parseUnparsedFiles`, `processTestNodes` | `testTree.ts`, `TestController.ts` |
+| `testTree.ts` | Where the tests of a file are in the tree, grouped by folder or by suite | `discoverTests`, `getTestTree`, `clearTestTree`, `getSuiteItemsOfFile` | `TestController.ts`, `TestFileWatcher`, `TestCollector.ts` |
+| `testController/TestRunExecutor.ts` | Run and Coverage handlers: grouping into run contexts, Windows command length handling, JUnit file pickup, Deno coverage conversion, coverage processing | `TestRunExecutor` | `TestController.ts` |
+| `testController/ContinuousRuns.ts` | Continuous runs: repeats a request's tests when files are saved, one run at a time | `ContinuousRuns` | `TestController.ts` |
 | `testController/DebugHandler.ts` | Debug profile: finds the first leaf and starts a debug session | `DebugHandler` | `TestController.ts` |
 | `testController/TestFileWatcher.ts` | Keeps items in sync with file create / change / delete / open / save; mtime-based re-parse | `TestFileWatcher` | `TestController.ts` |
 | `testController/TestConfigWatcher.ts` | Emits a change when settings or any framework config file change; watches custom config paths | `TestConfigWatcher` | `DetectionWatcher` |
 | `execution/TestCollector.ts` | Request → leaves per file; partial-selection check against the file's leaf count | `collectTestsByFile`, `isPartiallySelected` | `TestRunExecutor`, `TestArgumentBuilder` |
-| `execution/TestArgumentBuilder.ts` | Batched argument strategies per framework with reporters and coverage flags; fast-mode decision | `buildTestArgs`, `buildTestArgsFast`, `canUseFastMode` | `TestRunExecutor` |
-| `execution/TestProcessRunner.ts` | Spawning (shell-less, cmd.exe for `.cmd` shims), streaming with incremental structured parsing, buffer limit, cancellation, process tree kill; fast mode by exit code | `executeTestCommand`, `executeTestCommandFast`, `runsInWindowsShell`, `logTestExecution` | `TestRunExecutor` |
+| `execution/TestArgumentBuilder.ts` | Batched argument strategies per framework with reporters and coverage flags | `buildTestArgs` | `TestRunExecutor` |
+| `execution/TestProcessRunner.ts` | Spawning (shell-less, cmd.exe for `.cmd` shims), streaming with incremental structured parsing, buffer limit, cancellation, process tree kill | `executeTestCommand`, `runsInWindowsShell`, `logTestExecution` | `TestRunExecutor` |
 | `testResultProcessor.ts` | Applies results to the `TestRun`: parser selection, file scoping, template aggregation, best match, text fallback | `processTestResults`, `processTestResultsFromParsed` | `TestRunExecutor`, `TestProcessRunner` |
 | `testResultTypes.ts` | The `JestResults` shape | `JestResults`, `JestFileResult`, `JestAssertionResult` | all parsers and processors |
 | `matchers/TestMatcher.ts` | Result ↔ item matching: exact, templated, retry suffix, ancestor preference, short-name fallback, best unused match by line | `findPotentialMatchesIn`, `findBestMatch`, `hasTemplateVariable` | `testResultProcessor.ts` |
@@ -55,7 +57,7 @@ once.
 | `testDetection/configParsers/cypressParser.ts` | `specPattern`, to exclude Cypress specs | `getCypressSpecPattern` | `testFileDetection.ts` |
 | `ConfigResolver.ts` | `jestrunner.configPath` / `vitestConfigPath` resolution incl. glob mappings and nearest-config search; cached per directory | `resolveConfigPath`, `findConfigPath` | `testRunnerConfig.ts` |
 | `cache/CacheManager.ts` | Directory-framework, file-framework and config-path caches with targeted invalidation | `cacheManager`, `CacheManager` | detection, `ConfigResolver.ts`, `TestController.ts`, `TestFileWatcher` |
-| `config/Settings.ts` | Typed getters for every `jestrunner.*` setting, with array validation | `getJestCommand`, `getVitestRunOptions`, ... | `frameworks.ts`, `testRunnerConfig.ts`, `DebugConfigurationProvider.ts`, `TestConfigWatcher`, `configParsing.ts`, `testDiscovery.ts`, `frameworkDetection.ts` |
+| `config/Settings.ts` | Typed getters for every `jestrunner.*` setting, read for a file or folder so each workspace folder can have its own, with array validation | `getJestCommand`, `getVitestRunOptions`, ... | `frameworks.ts`, `testRunnerConfig.ts`, `DebugConfigurationProvider.ts`, `TestConfigWatcher`, `configParsing.ts`, `testDiscovery.ts`, `frameworkDetection.ts` |
 
 ## Parsing test files and runner output
 
@@ -74,10 +76,11 @@ once.
 | `parsers/lcov-parser.ts` | LCOV → per-file lines, functions, branches | `parseLcov`, `LcovCoverageData` | `coverageProvider.ts` |
 | `reporting/structuredOutput.ts` | The `@@JTR_START::` framing: marker building, incremental extraction, one-shot parse | `extractStructuredMessages`, `parseStructuredResults`, `buildMarker` | `runnerOutput.ts`, `testResultProcessor.ts` |
 | `reporting/runnerOutput.ts` | Splits a runner's output stream into structured messages and the text for the Test Results panel | `RunnerOutputStream`, `detectPrintedReports` | `TestProcessRunner.ts` |
-| `reporters/reporterPaths.ts` | Writes the three reporter templates to the temp directory once and returns their paths | `getReporterPaths` | `frameworkAdapters.ts`, `TestArgumentBuilder.ts` |
+| `reporters/reporterPaths.ts` | Writes the four reporter templates to the temp directory unless they are up to date and returns their paths | `getReporterPaths` | `frameworkAdapters.ts`, `TestArgumentBuilder.ts`, `TestRunExecutor` |
 | `reporters/jestReporterTemplate.js` | Jest reporter emitting a framed `JestResults` block | (file content, bundled as string) | `reporterPaths.ts` |
 | `reporters/vitestReporterTemplate.js` | Vitest reporter (`onTestRunEnd` / `onFinished`) emitting the block | | `reporterPaths.ts` |
 | `reporters/nodeReporterTemplate.js` | `node:test` reporter generator emitting the block | | `reporterPaths.ts` |
+| `reporters/playwrightReporterTemplate.js` | Playwright reporter emitting the block, with the projects of a test combined | | `reporterPaths.ts` |
 
 ## Debugging
 

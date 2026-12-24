@@ -8,6 +8,7 @@ import {
 } from '../utils/ShellUtils';
 import {
 	escapeSingleQuotes,
+	quote,
 	toTestNamePattern,
 	unquote,
 } from '../utils/TestNameUtils';
@@ -67,7 +68,7 @@ describe('TestArgumentBuilder', () => {
 			buildVitestArgs: jest.fn(),
 			buildJestArgs: jest.fn(),
 			buildRstestArgs: jest.fn(),
-			rstestRunOptions: [],
+			getRunOptions: () => [],
 		} as any;
 		mockController = {
 			items: {
@@ -108,7 +109,7 @@ describe('TestArgumentBuilder', () => {
 			expect(lcovIndex).toBeGreaterThan(0);
 			expect(args[lcovIndex - 1]).toBe('--test-reporter');
 			expect(args[lcovIndex + 1]).toBe('--test-reporter-destination');
-			expect(args[lcovIndex + 2]).toBe('lcov.info');
+			expect(args[lcovIndex + 2]).toBe(quote('lcov.info'));
 		});
 
 		it('should remove --coverage from additional args', () => {
@@ -345,7 +346,8 @@ describe('TestArgumentBuilder', () => {
 
 			expect(args[0]).toBe('run');
 			expect(args).toContain('/path/to/test.ts');
-			expect(args).toContain('--reporter=json');
+			// It would leave a report in the project since Vitest 5.
+			expect(args).not.toContain('--reporter=json');
 			expect(args).toContain('--config');
 			expect(args).toContain('/path/to/vitest.config.ts');
 			expect(args).toContain('--coverage');

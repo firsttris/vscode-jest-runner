@@ -43,7 +43,7 @@ Test Explorer). It wraps `config/Settings.ts` and the detection modules and answ
 - **`get*ConfigPath(file)`**: the config to pass explicitly, usually empty.
 - **`buildTestArgs(file, testName, withQuotes, options)`**: dispatches to the framework's adapter with the
   config path and the framework's `*RunOptions`.
-- **`getEnvironmentForRun(framework)`**: for Jest with `jestrunner.enableESM`, the existing `NODE_OPTIONS` plus
+- **`getEnvironmentForRun(framework, file)`**: for Jest with `jestrunner.enableESM`, the existing `NODE_OPTIONS` plus
   `--experimental-vm-modules`. The other frameworks run ES modules without it.
 
 ### `frameworks.ts`: one definition per framework
@@ -114,22 +114,14 @@ Every leaf is marked `started`.
 ### 2. Group into run contexts
 
 `createRunContexts` groups the files by a key of **framework, workspace folder, working directory, config
-path** and, for Jest, Vitest, Rstest and Deno, **partial or full selection**. Each group becomes one process.
+path** and, for Jest, Vitest, Rstest, Deno, Node.js and
+Playwright, **partial or full selection**. Each group becomes one process.
 
 Partial selection (`isPartiallySelected`: fewer leaves requested than the file has) matters because the
 name filter (`-t`) applies to the whole process: a fully selected file in the same process would only run the
 tests whose names happen to match the filter. So fully and partially selected files never share a process.
 
-### 3. Fast mode or standard mode
-
-`canUseFastMode`: exactly one file, exactly one test, no coverage, no extra args. Then the run uses the
-framework adapter (`buildTestArgsFast`) without any reporter and reports pass or fail from the **exit code**
-(`executeTestCommandFast`). This is the common "click the run icon next to one test" case and avoids the
-reporter round trip.
-
-Everything else is standard mode.
-
-### 4. Build the batched arguments
+### 3. Build the batched arguments
 
 `buildTestArgs(files, testsByFile, framework, additionalArgs, coverage, config, controller)` in
 `execution/TestArgumentBuilder.ts` picks a strategy class:
@@ -137,18 +129,18 @@ Everything else is standard mode.
 | Strategy | Single file, partially selected | Several files or fully selected |
 |---|---|---|
 | `JestStrategy` | adapter with the joined name pattern `(a\|b\|c)` plus `--json --reporters default --reporters <jest-reporter.cjs>` | all files as escaped regexes, the reporters, `-c` when configured, `-t` only when some file is partial |
-| `VitestStrategy` | adapter plus `--reporter=json --reporter=default --reporter=<vitest-reporter.cjs>` | `run <files> --reporter=... [--config] [-t]` |
+| `VitestStrategy` | adapter plus `--reporter=default --reporter=<vitest-reporter.cjs>` | `run <files> --reporter=... [--config] [-t]` |
 | `RstestStrategy` | adapter plus `--reporter=junit` | `<files> --reporter=junit [--config] [-t]` |
-| `PlaywrightStrategy` | adapter with `-g` | adapter for the first file, file popped and all files appended |
+| `PlaywrightStrategy` | adapter with `-g`; the reporter is passed in the environment variable `PW_TEST_REPORTER`, as `--reporter` would replace the user's | adapter with all files, `-g` only when some file is partial |
 | `NodeTestStrategy` | `--test --test-reporter <node-reporter.mjs> --test-reporter-destination stdout [lcov reporters] --test-name-pattern ^(a\|b)$ <files>` | the same, `--test-name-pattern` only when some file is partial |
 | `BunTestStrategy` | `test [-t] --reporter=junit --reporter-outfile=.bun-report.xml [--coverage ...] <files>` | same |
 | `DenoTestStrategy` | `test --allow-all [--filter] --junit-path=.deno-report.xml [--coverage=coverage] <files>` | same |
 
 Coverage adds `--coverage --coverageReporters=json` (Jest), `--coverage --coverage.reporter json
 --coverage.reportOnFailure` (Vitest), `--coverage` (Rstest), `--experimental-test-coverage` with an `lcov`
-reporter (Node.js), `--coverage --coverage-reporter=lcov` (Bun) or `--coverage=coverage` (Deno).
+reporter to a temporary file (Node.js), `--coverage --coverage-reporter=lcov` (Bun) or `--coverage=coverage` (Deno).
 
-### 5. Spawn and stream
+### 4. Spawn and stream
 
 `executeTestCommand(command, args, token, tests, run, cwd, env, sessionId)` in
 `execution/TestProcessRunner.ts`:
@@ -173,7 +165,7 @@ reporter (Node.js), `--coverage --coverage-reporter=lcov` (Bun) or `--coverage=c
 `settle()` guards against `error`, `close`, cancellation and overflow firing for the same process: the first
 one wins.
 
-### 6. Fallbacks and coverage
+### 5. Fallbacks and coverage
 
 Back in `TestRunExecutor.runStandardMode`: without structured results, Bun's and Deno's JUnit files are read
 (and deleted) and appended to the output, then `processTestResults` picks a parser by framework (see
@@ -196,7 +188,9 @@ Windows needs extra care in both paths, all of it in `utils/ShellUtils.ts`, `uti
 `quoteArgsForTerminal` then re-quotes those arguments for the shell that `vscode.env.shell` names: single
 quotes for PowerShell (with typographic quotes doubled and, for Windows PowerShell 5.1, backslash-escaped
 inner quotes) and for Git Bash, and `quoteForCmd` for cmd.exe, which doubles backslashes before quotes and
-writes every `%` outside the quotes as `^%` so `%VAR%` is not expanded.
+writes every `%` outside the quotes as `^%` so `%VAR%` is not expanded. In Git Bash, a filter that starts
+with a slash (Deno's `/^name$/`) also gets the prefix `MSYS_NO_PATHCONV=1`, or it would be rewritten to a Windows
+path.
 
 **`.cmd` shims when spawning.** Node refuses to spawn `npx.cmd` without a shell. `needsWindowsShell` checks
 whether the executable (searched on `PATH`) exists only as `.cmd`/`.bat` and no `.exe`/`.com`; then the whole

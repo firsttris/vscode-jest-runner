@@ -1,7 +1,8 @@
 import { existsSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
-import { isMatch } from 'micromatch';
 import * as vscode from 'vscode';
+import { cacheManager } from '../cache/CacheManager';
+import { isFrameworkConfigDisabled } from '../config/Settings';
 import { logDebug } from '../utils/Logger';
 import { getCypressSpecPattern } from './configParsers/cypressParser';
 import { getDenoConfig } from './configParsers/denoParser';
@@ -27,15 +28,18 @@ import {
 import {
 	detectTestFramework,
 	findTestFrameworkDirectory,
+	getDirectoryFramework,
+	getImportedFramework,
 	getParentDirectories,
 } from './frameworkDetection';
 import {
 	detectFrameworkByPatternMatch,
 	fileMatchesPatternsExplicit,
+	matchesGlob,
 } from './patternMatching';
 
 const createDefaultResult = (configDir: string): TestPatternResult => ({
-	patterns: getDefaultTestPatterns(),
+	patterns: getDefaultTestPatterns(configDir),
 	configDir,
 	isRegex: false,
 });
@@ -81,7 +85,7 @@ export function hasConflictingTestFramework(
 				if (specPatterns) {
 					for (const pattern of specPatterns) {
 						const relativePath = relative(dir, filePath).replace(/\\/g, '/');
-						if (isMatch(relativePath, pattern, { nocase: true })) {
+						if (matchesGlob(relativePath, pattern)) {
 							return true;
 						}
 					}
@@ -110,7 +114,7 @@ const resolveJestResult = (
 			patterns:
 				result.patterns && result.patterns.length > 0
 					? result.patterns
-					: getDefaultTestPatterns(),
+					: getDefaultTestPatterns(defaultConfigDir),
 			configDir,
 			isRegex: result.isRegex ?? false,
 			roots: result.roots,
@@ -140,7 +144,7 @@ const resolveVitestResult = (
 			patterns:
 				result.patterns && result.patterns.length > 0
 					? result.patterns
-					: getDefaultTestPatterns(),
+					: getDefaultTestPatterns(defaultConfigDir),
 			configDir,
 			isRegex: false,
 			excludePatterns: result.excludePatterns,
@@ -168,7 +172,7 @@ const resolveRstestResult = (
 			patterns:
 				result.patterns && result.patterns.length > 0
 					? result.patterns
-					: getDefaultTestPatterns(),
+					: getDefaultTestPatterns(defaultConfigDir),
 			configDir,
 			isRegex: false,
 			excludePatterns: result.excludePatterns,
@@ -270,7 +274,7 @@ const findDenoConfigInDir = (dir: string): TestPatternResult[] => {
 			patterns:
 				found.config.patterns.length > 0
 					? found.config.patterns
-					: getDefaultTestPatterns(),
+					: getDefaultTestPatterns(dir),
 			configDir: dir,
 			isRegex: false,
 			excludePatterns: found.config.excludePatterns,
@@ -294,7 +298,9 @@ const findPlaywrightConfigInDir = (dir: string): TestPatternResult[] => {
 
 	return found.config.map((config) => ({
 		patterns:
-			config.patterns.length > 0 ? config.patterns : getDefaultTestPatterns(),
+			config.patterns.length > 0
+				? config.patterns
+				: getDefaultTestPatterns(dir),
 		configDir: dir,
 		isRegex: config.isRegex ?? false,
 		ignorePatterns: config.ignorePatterns,
@@ -311,36 +317,130 @@ const findRstestConfigInDir = (dir: string): TestPatternResult[] => {
 	return resolveRstestResult(found.config, found.configPath, dir);
 };
 
+/** Finds the patterns of each framework in a directory that configures it. */
+const CONFIG_FINDERS: Partial<
+	Record<TestFrameworkName, (dir: string) => TestPatternResult[]>
+> = {
+	jest: findJestConfigInDir,
+	vitest: findVitestConfigInDir,
+	deno: findDenoConfigInDir,
+	playwright: findPlaywrightConfigInDir,
+	rstest: findRstestConfigInDir,
+};
+
+const getConfigPatterns = (
+	framework: TestFrameworkName,
+	dir: string,
+): TestPatternResult[] | undefined =>
+	cacheManager.getDirectoryLookup(`patterns:${framework}:${dir}`, () =>
+		CONFIG_FINDERS[framework]?.(dir),
+	);
+
+type PatternsByFramework = Partial<
+	Record<TestFrameworkName, TestPatternResult[]>
+>;
+
+/** The patterns the files directly in a directory may have to match. */
+interface DirectoryPatterns {
+	/** For a file that imports the test module of the framework. */
+	imported: PatternsByFramework;
+	/** For the others, from the nearest directory that uses a framework. */
+	inherited: PatternsByFramework;
+	inheritedFrom?: string;
+	/** All of the above. */
+	all: TestPatternResult[];
+}
+
+const findDirectoryPatterns = (
+	directory: string,
+	rootPath: string,
+): DirectoryPatterns => {
+	const dirs = getParentDirectories(directory, rootPath);
+	const defaults = [createDefaultResult(rootPath)];
+
+	// Their config may live further up than the file that imports them.
+	const nearestPatterns = (framework: TestFrameworkName) => {
+		const dir = dirs.find((d) => getConfigPath(d, framework)) ?? dirs[0];
+		return (dir && getConfigPatterns(framework, dir)) || defaults;
+	};
+	const imported: PatternsByFramework = {
+		'node-test': defaults,
+		bun: defaults,
+		deno: nearestPatterns('deno'),
+		playwright: nearestPatterns('playwright'),
+		rstest: nearestPatterns('rstest'),
+	};
+
+	const inheritedFrom = dirs.find((dir) => {
+		const { framework } = getDirectoryFramework(dir);
+		return framework && CONFIG_FINDERS[framework];
+	});
+	const inherited: PatternsByFramework = {};
+	if (inheritedFrom) {
+		const { framework, jestConfigPath, vitestConfigPath } =
+			getDirectoryFramework(inheritedFrom);
+		const candidates: (TestFrameworkName | undefined)[] =
+			jestConfigPath && vitestConfigPath ? ['jest', 'vitest'] : [framework];
+		for (const candidate of candidates) {
+			if (candidate) {
+				inherited[candidate] = getConfigPatterns(candidate, inheritedFrom);
+			}
+		}
+	}
+
+	return {
+		imported,
+		inherited,
+		inheritedFrom,
+		all: [
+			...new Set([
+				...defaults,
+				...Object.values(imported).flat(),
+				...Object.values(inherited).flat(),
+			]),
+		],
+	};
+};
+
 const detectPatternsInParentDirs = (
 	filePath: string,
 	rootPath: string,
-): TestPatternResult[] | undefined => {
-	const search = (dirs: string[]): TestPatternResult[] | undefined => {
-		if (dirs.length === 0) return undefined;
+): TestPatternResult[] => {
+	const directory = dirname(filePath);
+	const { imported, inherited, inheritedFrom, all } =
+		cacheManager.getDirectoryLookup(
+			`all-patterns:${rootPath}:${directory}`,
+			() => findDirectoryPatterns(directory, rootPath),
+		);
 
-		const [dir, ...rest] = dirs;
-		const framework = detectTestFramework(dir, filePath);
+	// Most files of a project are no tests, whatever they import, so their
+	// content is not read.
+	if (!all.some((patterns) => matchesPatterns(filePath, patterns))) return [];
 
-		if (framework === 'jest') return findJestConfigInDir(dir);
-		if (framework === 'vitest') return findVitestConfigInDir(dir);
+	const importedFramework = getImportedFramework(filePath);
+	if (importedFramework) return imported[importedFramework] ?? [];
 
-		// Deno, Playwright and Rstest are recognised from the file's content, so
-		// `dir` is the file's own directory; their config may live further up.
-		const nearestConfigDir = (fw: TestFrameworkName): string =>
-			dirs.find((d) => getConfigPath(d, fw)) ?? dir;
-		if (framework === 'deno')
-			return findDenoConfigInDir(nearestConfigDir(framework));
-		if (framework === 'playwright')
-			return findPlaywrightConfigInDir(nearestConfigDir(framework));
-		if (framework === 'rstest')
-			return findRstestConfigInDir(nearestConfigDir(framework));
-
-		return search(rest);
-	};
-
-	return search(getParentDirectories(dirname(filePath), rootPath));
+	const framework =
+		inheritedFrom && detectTestFramework(inheritedFrom, filePath);
+	return (framework && inherited[framework]) || [createDefaultResult(rootPath)];
 };
 
+const matchesPatterns = (
+	filePath: string,
+	result: TestPatternResult,
+): boolean =>
+	fileMatchesPatternsExplicit(
+		filePath,
+		result.configDir,
+		result.patterns,
+		result.isRegex,
+		undefined,
+		result.ignorePatterns,
+		result.excludePatterns,
+		result.roots,
+	);
+
+/** Empty when the file matches none of the patterns that may apply. */
 function getTestFilePatternsForFile(filePath: string): TestPatternResult[] {
 	const workspaceFolder = vscode.workspace.getWorkspaceFolder(
 		vscode.Uri.file(filePath),
@@ -349,10 +449,7 @@ function getTestFilePatternsForFile(filePath: string): TestPatternResult[] {
 		return [createDefaultResult(dirname(filePath))];
 	}
 
-	const disableFrameworkConfig = vscode.workspace
-		.getConfiguration('jestrunner')
-		.get<boolean>('disableFrameworkConfig');
-	if (disableFrameworkConfig) {
+	if (isFrameworkConfigDisabled(filePath)) {
 		logDebug('Framework config disabled via setting, using default patterns');
 		return [createDefaultResult(workspaceFolder.uri.fsPath)];
 	}
@@ -378,19 +475,27 @@ function getTestFilePatternsForFile(filePath: string): TestPatternResult[] {
 
 	if (jestConfigPath) {
 		logDebug(`Using Jest config for pattern detection: ${jestConfigPath}`);
-		return resolveJestResult(
-			getTestMatchFromJestConfig(jestConfigPath),
-			jestConfigPath,
-			rootPath,
+		return cacheManager.getDirectoryLookup(
+			`custom:${rootPath}:${jestConfigPath}`,
+			() =>
+				resolveJestResult(
+					getTestMatchFromJestConfig(jestConfigPath),
+					jestConfigPath,
+					rootPath,
+				),
 		);
 	}
 
 	if (vitestConfigPath) {
 		logDebug(`Using Vitest config for pattern detection: ${vitestConfigPath}`);
-		return resolveVitestResult(
-			getVitestConfig(vitestConfigPath),
-			vitestConfigPath,
-			rootPath,
+		return cacheManager.getDirectoryLookup(
+			`custom:${rootPath}:${vitestConfigPath}`,
+			() =>
+				resolveVitestResult(
+					getVitestConfig(vitestConfigPath),
+					vitestConfigPath,
+					rootPath,
+				),
 		);
 	}
 
@@ -408,7 +513,7 @@ function getTestFilePatternsForFile(filePath: string): TestPatternResult[] {
 				patterns:
 					config.patterns.length > 0
 						? config.patterns
-						: getDefaultTestPatterns(),
+						: getDefaultTestPatterns(rootPath),
 				configDir: rootPath,
 				isRegex: config.isRegex ?? false,
 				ignorePatterns: config.ignorePatterns,
@@ -417,46 +522,13 @@ function getTestFilePatternsForFile(filePath: string): TestPatternResult[] {
 		}
 	}
 
-	return (
-		detectPatternsInParentDirs(filePath, rootPath) ?? [
-			createDefaultResult(rootPath),
-		]
-	);
+	return detectPatternsInParentDirs(filePath, rootPath);
 }
 
 export function matchesTestFilePattern(filePath: string): boolean {
-	const results = getTestFilePatternsForFile(filePath);
-
-	if (results.length === 0) {
-		const defaultRes = createDefaultResult(dirname(filePath));
-		const filePatternMatches = fileMatchesPatternsExplicit(
-			filePath,
-			defaultRes.configDir,
-			defaultRes.patterns,
-			defaultRes.isRegex,
-			undefined,
-			defaultRes.ignorePatterns,
-			defaultRes.excludePatterns,
-			defaultRes.roots,
-		);
-		logDebug(
-			`File ${filePath} matches default pattern ${defaultRes.patterns}: ${filePatternMatches}`,
-		);
-		return filePatternMatches;
-	}
-
-	return results.some((res) => {
-		const matches = fileMatchesPatternsExplicit(
-			filePath,
-			res.configDir,
-			res.patterns,
-			res.isRegex,
-			undefined,
-			res.ignorePatterns,
-			res.excludePatterns,
-			res.roots,
-		);
-		logDebug(`File ${filePath} matches pattern ${res.patterns}: ${matches}`);
+	return getTestFilePatternsForFile(filePath).some((result) => {
+		const matches = matchesPatterns(filePath, result);
+		logDebug(`File ${filePath} matches pattern ${result.patterns}: ${matches}`);
 		return matches;
 	});
 }

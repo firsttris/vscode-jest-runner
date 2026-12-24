@@ -1,0 +1,10 @@
+{
+	"extends": "../../../tsconfig.json",
+	"compilerOptions": {
+		"rootDir": ".",
+		"outDir": "../../../out/smoke",
+		"sourceMap": false
+	},
+	"include": ["."],
+	"exclude": []
+}

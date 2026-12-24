@@ -268,7 +268,9 @@ export function processTestResultsFromParsed(
 	const findFileFailure = (test: vscode.TestItem) => {
 		const testFile = test.uri?.fsPath;
 		return testFile
-			? fileFailures.find((f) => isSameFile(f.name ?? '', testFile))
+			? (fileFailures.find((f) => isSameFile(f.name ?? '', testFile)) ??
+					// Not tied to a file, e.g. a failed global setup of Playwright.
+					fileFailures.find((f) => !f.name))
 			: undefined;
 	};
 

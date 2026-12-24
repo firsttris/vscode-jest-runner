@@ -94,9 +94,12 @@ the list, in order of precedence:
 3. `jestrunner.configPath` set → the Jest config's patterns.
 4. `jestrunner.vitestConfigPath` set → the Vitest config's patterns.
 5. `jestrunner.playwrightConfigPath` set → the Playwright config's patterns.
-6. Parent directories upwards: the first directory whose framework is detected contributes its config's
-   patterns (`findJestConfigInDir`, `findVitestConfigInDir`, `findDenoConfigInDir`,
-   `findPlaywrightConfigInDir`, `findRstestConfigInDir`). Each tries the framework's config file names in
+6. All patterns that may apply to files of this directory: those of the nearest framework above, those for files
+   importing `node:test`, `bun:test`, Deno, Playwright or Rstest, and the defaults. They are collected once per
+   directory (`findDirectoryPatterns`). **A file that matches none of them is no test, and its content is never
+   read**, which is the case for most files of a project. For the others the imports decide which set applies;
+   without one it is the nearest framework above. Its config is read by `findJestConfigInDir`, `findVitestConfigInDir`, `findDenoConfigInDir`,
+   `findPlaywrightConfigInDir` or `findRstestConfigInDir`. Each tries the framework's config file names in
    order and takes the first that parses.
 7. Nothing found → the default patterns, relative to the workspace folder.
 
@@ -157,12 +160,15 @@ nearest `package.json`, else the workspace folder.
 
 ## The caches
 
-`CacheManager` (a singleton) holds three maps:
+`CacheManager` (a singleton) holds these maps:
 
 | Cache | Key | Value | Filled by |
 |---|---|---|---|
 | directory framework | directory + framework name | `boolean` (is the framework used there) | `isFrameworkUsedIn` |
 | file framework | file path | `{ framework, directory }` or `null` | `testFileCache.isTestFile`, the content checks |
+| directory lookup | kind + directory | config file, framework and patterns of a directory (misses too) | `getConfigPath`, `getDirectoryFramework`, `findDirectoryPatterns` |
+| imports | file path | frameworks whose test module the file imports | the content checks |
+| parsed config | config path + content | parsed object | `parseConfigObject` |
 | config path | `config:<dir>:<names>` | path or `undefined` (a miss is cached too) | `findConfigPath` |
 
 Invalidation:
@@ -178,8 +184,9 @@ Invalidation:
 `extension.ts` then updates the `jestrunner.isTestFile` context and the CodeLens actions of open files. A Test
 Explorer refresh clears everything as well.
 
-The parsed configs themselves are not cached: each parser reads and parses the file on every call. The
-file-level cache in front of it means a file is only classified once until something changes.
+So a file costs one lookup in memory and, if its name matches, one read; the file system is only asked once per
+directory. Something that appears without a config or `package.json` change, such as `node_modules` in a project
+that never names the framework, is seen after the next such change or a reload.
 
 ## Where detection is called from
 

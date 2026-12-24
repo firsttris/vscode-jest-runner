@@ -2,6 +2,7 @@ import * as fs from 'node:fs';
 import * as moduleLib from 'node:module';
 import { resolve } from 'node:path';
 import * as vscode from 'vscode';
+import { cacheManager } from '../cache/CacheManager';
 import * as frameworkDetection from '../testDetection/frameworkDetection';
 import { TestRunnerConfig } from '../testRunnerConfig';
 import { isWindows, normalizePath } from '../utils/PathUtils';
@@ -24,6 +25,8 @@ const its = {
 	windows: isWindows() ? it : it.skip,
 	linux: ['linux', 'darwin'].includes(process.platform) ? it : it.skip,
 };
+
+beforeEach(() => cacheManager.invalidateAll());
 
 describe('TestRunnerConfig', () => {
 	describes.windows('Windows style paths', () => {
@@ -285,7 +288,7 @@ describe('TestRunnerConfig', () => {
 		});
 	});
 
-	describe('isCodeLensEnabled - backwards compatibility', () => {
+	describe('getCodeLensOptions with enableCodeLens', () => {
 		let jestRunnerConfig: TestRunnerConfig;
 
 		beforeEach(() => {
@@ -297,32 +300,42 @@ describe('TestRunnerConfig', () => {
 				);
 		});
 
-		it('should return true by default when no settings are configured', () => {
+		it('should return the options by default when no settings are configured', () => {
 			jest
 				.spyOn(vscode.workspace, 'getConfiguration')
-				.mockReturnValue(new WorkspaceConfiguration({}));
+				.mockReturnValue(
+					new WorkspaceConfiguration({ 'jestrunner.codeLens': ['run'] }),
+				);
 
-			expect(jestRunnerConfig.isCodeLensEnabled).toBe(true);
+			expect(
+				jestRunnerConfig.getCodeLensOptions('/home/user/project/a.test.ts'),
+			).toEqual(['run']);
 		});
 
 		it('should respect enableCodeLens when set to false', () => {
 			jest.spyOn(vscode.workspace, 'getConfiguration').mockReturnValue(
 				new WorkspaceConfiguration({
+					'jestrunner.codeLens': ['run'],
 					'jestrunner.enableCodeLens': false,
 				}),
 			);
 
-			expect(jestRunnerConfig.isCodeLensEnabled).toBe(false);
+			expect(
+				jestRunnerConfig.getCodeLensOptions('/home/user/project/a.test.ts'),
+			).toEqual([]);
 		});
 
 		it('should respect enableCodeLens when set to true', () => {
 			jest.spyOn(vscode.workspace, 'getConfiguration').mockReturnValue(
 				new WorkspaceConfiguration({
+					'jestrunner.codeLens': ['run'],
 					'jestrunner.enableCodeLens': true,
 				}),
 			);
 
-			expect(jestRunnerConfig.isCodeLensEnabled).toBe(true);
+			expect(
+				jestRunnerConfig.getCodeLensOptions('/home/user/project/a.test.ts'),
+			).toEqual(['run']);
 		});
 	});
 

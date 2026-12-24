@@ -63,7 +63,7 @@ describe('TestRunnerConfig - Bun Runner', () => {
 				.spyOn(vscode.workspace, 'getConfiguration')
 				.mockReturnValue(new WorkspaceConfiguration({}));
 
-			expect(config.bunRunOptions).toBeNull();
+			expect(config.getRunOptions('bun', undefined)).toBeNull();
 		});
 
 		it('should return configured options', () => {
@@ -73,7 +73,7 @@ describe('TestRunnerConfig - Bun Runner', () => {
 				}),
 			);
 
-			expect(config.bunRunOptions).toEqual(['--silent']);
+			expect(config.getRunOptions('bun', undefined)).toEqual(['--silent']);
 		});
 	});
 

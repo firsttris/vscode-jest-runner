@@ -58,8 +58,8 @@ patterns, and the default patterns apply. See [Config File Parsing](internals/co
 
 ## Tests run, but the Test Explorer shows no result
 
-Results come from a reporter Jest Runner injects into the run (Jest, Vitest, Node.js), from JUnit XML (Rstest,
-Bun, Deno) or from JSON output (Playwright). If a custom reporter in your config suppresses the default output,
+Results come from a reporter Jest Runner injects into the run (Jest, Vitest, Node.js, Playwright) or from JUnit
+XML (Rstest, Bun, Deno). If a custom reporter in your config suppresses the default output,
 or `jestrunner.*RunOptions` adds `--silent`, the output may be empty: the log then says `No output from test
 runner`. Results that cannot be matched to a test leave the test as *skipped*; a failing suite without any
 results (import error) reports the error on all its tests.
@@ -85,7 +85,7 @@ limit, or reduce the output (`--silent`, fewer `console.log`).
   the Test Explorer adds; a `coverageReporters`/`coverage.reporter` setting in the config that drops `json` is
   overridden by the CLI flag. Check `coverageDirectory` / `reportsDirectory`: the log prints the path it tried.
 - Vitest additionally needs `@vitest/coverage-v8` or `@vitest/coverage-istanbul` installed.
-- Node.js / Bun / Deno: `lcov.info` is searched from the test file's directory up to the workspace folder, in
+- Bun / Deno: `lcov.info` is searched from the test file's directory up to the workspace folder, in
   the directory itself and in `coverage/`.
 - Test files and `node_modules` are deliberately not shown.
 

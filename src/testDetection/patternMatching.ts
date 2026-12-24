@@ -1,8 +1,20 @@
 import { relative, resolve } from 'node:path';
-import { isMatch } from 'micromatch';
+import { matcher } from 'micromatch';
 import { getTestMatchFromJestConfig } from './configParsers/jestParser';
 import { getVitestConfig } from './configParsers/vitestParser';
 import type { TestPatterns } from './frameworkDefinitions';
+
+const globMatchers = new Map<string, (path: string) => boolean>();
+
+/** Compiling a glob costs far more than matching, and few exist per project. */
+export function matchesGlob(path: string, glob: string): boolean {
+	let matches = globMatchers.get(glob);
+	if (!matches) {
+		matches = matcher(glob, { nocase: true });
+		globMatchers.set(glob, matches);
+	}
+	return matches(path);
+}
 
 function matchesExcludePatterns(
 	filePath: string,
@@ -32,7 +44,7 @@ function matchesExcludePatterns(
 			if (typeof pattern !== 'string' || pattern.length === 0) {
 				continue;
 			}
-			if (isMatch(relativePath, pattern, { nocase: true })) {
+			if (matchesGlob(relativePath, pattern)) {
 				return true;
 			}
 		}
@@ -102,7 +114,7 @@ export function fileMatchesPatternsExplicit(
 			} catch {}
 		} else {
 			const normalizedPattern = resolveRootDirToken(pattern);
-			if (isMatch(pathToMatch, normalizedPattern, { nocase: true })) {
+			if (matchesGlob(pathToMatch, normalizedPattern)) {
 				return true;
 			}
 		}

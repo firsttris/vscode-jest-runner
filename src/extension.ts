@@ -45,10 +45,8 @@ interface CodeLensMenuItem extends vscode.QuickPickItem {
 export function activate(context: vscode.ExtensionContext): void {
 	const config = new TestRunnerConfig();
 	const jestRunner = new TestRunner(config);
-	const enabledCodeLensOptions = () =>
-		config.isCodeLensEnabled ? config.codeLensOptions : [];
-	const codeLensProvider = new TestRunnerCodeLensProvider(
-		enabledCodeLensOptions(),
+	const codeLensProvider = new TestRunnerCodeLensProvider((filePath) =>
+		config.getCodeLensOptions(filePath),
 	);
 	const detectionWatcher = new DetectionWatcher(
 		config.getAllPotentialSourceFiles(),
@@ -94,7 +92,7 @@ export function activate(context: vscode.ExtensionContext): void {
 		detectionWatcher.onDidChangeConfig(() => {
 			updateTestExplorer();
 			updateJestFileContext();
-			codeLensProvider.setOptions(enabledCodeLensOptions());
+			codeLensProvider.reset();
 		}),
 		detectionWatcher.onDidChangeFile((filePath) => {
 			const isOpen = vscode.workspace.textDocuments.some(

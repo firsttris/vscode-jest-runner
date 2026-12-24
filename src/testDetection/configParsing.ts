@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import * as vscode from 'vscode';
+import { cacheManager } from '../cache/CacheManager';
 import * as Settings from '../config/Settings';
 import { logError } from '../utils/Logger';
 import { resolveConfigPathOrMapping } from '../utils/PathUtils';
@@ -33,7 +34,16 @@ export function binaryExists(
 	return possibleBinaryPaths.some(existsSync);
 }
 
-export function getConfigPath(
+export const getConfigPath = (
+	directoryPath: string,
+	frameworkName: string,
+): string | undefined =>
+	cacheManager.getDirectoryLookup(
+		`config:${frameworkName}:${directoryPath}`,
+		() => findConfigFile(directoryPath, frameworkName),
+	);
+
+function findConfigFile(
 	directoryPath: string,
 	frameworkName: string,
 ): string | undefined {
@@ -62,10 +72,9 @@ export function resolveAndValidateCustomConfig(
 	configKey: string,
 	filePath: string,
 ): string | undefined {
-	const customConfigPath = vscode.workspace.getConfiguration().get(configKey) as
-		| string
-		| Record<string, string>
-		| undefined;
+	const customConfigPath = vscode.workspace
+		.getConfiguration(undefined, vscode.Uri.file(filePath))
+		.get(configKey) as string | Record<string, string> | undefined;
 
 	const resolvedConfigPath = resolveConfigPathOrMapping(
 		customConfigPath,
@@ -84,7 +93,8 @@ export function resolveAndValidateCustomConfig(
 	return fullConfigPath;
 }
 
-export function getDefaultTestPatterns(): string[] {
-	const patterns = Settings.getDefaultTestPatterns();
+/** The fallback patterns set for the workspace folder of `path`. */
+export function getDefaultTestPatterns(path: string): string[] {
+	const patterns = Settings.getDefaultTestPatterns(path);
 	return patterns && patterns.length > 0 ? patterns : DEFAULT_TEST_PATTERNS;
 }

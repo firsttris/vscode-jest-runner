@@ -35,7 +35,7 @@ const CODE_LENS_CONFIG: Record<
 	watch: { title: 'Run --watch', command: 'extension.watchJest' },
 	coverage: { title: 'Run --coverage', command: 'extension.runJestCoverage' },
 	'current-test-coverage': {
-		title: 'Run --collectCoverageFrom (target file/dir)',
+		title: 'Run --coverage (file under test)',
 		command: 'extension.runJestCurrentTestCoverage',
 	},
 };
@@ -398,12 +398,13 @@ export class TestRunnerCodeLensProvider implements CodeLensProvider {
 	private readonly changeEmitter = new EventEmitter<void>();
 	public readonly onDidChangeCodeLenses = this.changeEmitter.event;
 
-	/** Without any option no actions are shown. */
-	constructor(private codeLensOptions: CodeLensOption[]) {}
+	/** `getOptions` tells the actions to show in a file; none are possible. */
+	constructor(
+		private readonly getOptions: (filePath: string) => CodeLensOption[],
+	) {}
 
-	/** Shows other actions, in open editors too. */
-	public setOptions(codeLensOptions: CodeLensOption[]): void {
-		this.codeLensOptions = codeLensOptions;
+	/** Drops what was shown under other settings and asks for it again. */
+	public reset(): void {
 		this.lastSuccessfulCodeLens.clear();
 		this.refresh();
 	}
@@ -418,7 +419,8 @@ export class TestRunnerCodeLensProvider implements CodeLensProvider {
 	}
 
 	public async provideCodeLenses(document: TextDocument): Promise<CodeLens[]> {
-		if (this.codeLensOptions.length === 0) {
+		const options = this.getOptions(document.fileName);
+		if (options.length === 0) {
 			return [];
 		}
 
@@ -437,10 +439,7 @@ export class TestRunnerCodeLensProvider implements CodeLensProvider {
 				[];
 
 			const processedGroups = new Set<string>();
-			const codeLensOptions = getSupportedOptions(
-				this.codeLensOptions,
-				document.fileName,
-			);
+			const codeLensOptions = getSupportedOptions(options, document.fileName);
 
 			const codeLenses = parseResults.flatMap((parseResult) =>
 				getTestsBlocks(

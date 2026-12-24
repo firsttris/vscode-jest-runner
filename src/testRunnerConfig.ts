@@ -5,7 +5,10 @@ import * as Settings from './config/Settings';
 import { getDebugConfiguration } from './debug/DebugConfigurationProvider';
 import { getFramework } from './frameworks';
 import type { TestFrameworkName } from './testDetection/frameworkDefinitions';
-import { findTestFrameworkDirectory } from './testDetection/frameworkDetection';
+import {
+	findTestFrameworkDirectory,
+	isDirectory,
+} from './testDetection/frameworkDetection';
 import { getTestFrameworkForFile } from './testDetection/testFileDetection';
 import type { CodeLensOption } from './util';
 import { normalizePath } from './utils/PathUtils';
@@ -28,7 +31,7 @@ const VM_MODULES_FLAG = '--experimental-vm-modules';
 export class TestRunnerConfig {
 	public getJestCommand(filePath?: string): string {
 		return this.resolveNodeCommand(
-			Settings.getJestCommand(),
+			Settings.getJestCommand(filePath),
 			'jest',
 			'jest',
 			filePath,
@@ -37,7 +40,7 @@ export class TestRunnerConfig {
 
 	public getVitestCommand(filePath?: string): string {
 		return this.resolveNodeCommand(
-			Settings.getVitestCommand(),
+			Settings.getVitestCommand(filePath),
 			'vitest',
 			'vitest',
 			filePath,
@@ -68,7 +71,7 @@ export class TestRunnerConfig {
 	}
 
 	public getNodeTestCommand(filePath?: string): string {
-		const customCommand = Settings.getNodeTestCommand();
+		const customCommand = Settings.getNodeTestCommand(filePath);
 		return customCommand
 			? this.resolveVariables(customCommand, filePath)
 			: 'node';
@@ -83,7 +86,7 @@ export class TestRunnerConfig {
 	}
 
 	public getPlaywrightCommand(filePath?: string): string {
-		const customCommand = Settings.getPlaywrightCommand();
+		const customCommand = Settings.getPlaywrightCommand(filePath);
 		if (customCommand) {
 			return this.resolveVariables(customCommand, filePath);
 		}
@@ -92,7 +95,7 @@ export class TestRunnerConfig {
 
 	public getRstestCommand(filePath?: string): string {
 		return this.resolveNodeCommand(
-			Settings.getRstestCommand(),
+			Settings.getRstestCommand(filePath),
 			'@rstest/core',
 			'rstest',
 			filePath,
@@ -103,14 +106,6 @@ export class TestRunnerConfig {
 	public getTestCommand(filePath?: string): string {
 		const framework = filePath ? getTestFrameworkForFile(filePath) : undefined;
 		return getFramework(framework).getCommand(this, filePath);
-	}
-
-	public get playwrightRunOptions(): string[] | null {
-		return Settings.getPlaywrightRunOptions();
-	}
-
-	public get playwrightDebugOptions(): Partial<vscode.DebugConfiguration> {
-		return Settings.getPlaywrightDebugOptions();
 	}
 
 	public buildTestArgs(
@@ -142,22 +137,36 @@ export class TestRunnerConfig {
 			withQuotes,
 			options,
 			framework.getConfigPath(this, filePath),
-			framework.getRunOptions(this),
+			framework.getRunOptions(filePath),
 		);
 	}
 
-	public get enableESM(): boolean {
-		return Settings.isESMEnabled();
+	public getRunOptions(
+		framework: TestFrameworkName,
+		filePath: string | undefined,
+	): string[] | null {
+		return getFramework(framework).getRunOptions(filePath);
+	}
+
+	public getDebugOptions(
+		framework: TestFrameworkName,
+		filePath: string | undefined,
+	): Partial<vscode.DebugConfiguration> {
+		return getFramework(framework).getDebugOptions(filePath);
 	}
 
 	/**
-	 * Environment for a run of `framework`: enableESM adds the flag Jest needs
-	 * for ES modules to the NODE_OPTIONS that are already set.
+	 * Environment for a run of `filePath` with `framework`: enableESM adds the
+	 * flag Jest needs for ES modules to the NODE_OPTIONS that are already set.
 	 */
 	public getEnvironmentForRun(
 		framework: TestFrameworkName | undefined,
+		filePath: string | undefined,
 	): Record<string, string> | undefined {
-		if (!this.enableESM || !getFramework(framework).needsVmModulesForESM) {
+		if (
+			!getFramework(framework).needsVmModulesForESM ||
+			!Settings.isESMEnabled(filePath)
+		) {
 			return undefined;
 		}
 		const nodeOptions = (process.env.NODE_OPTIONS ?? '')
@@ -181,8 +190,9 @@ export class TestRunnerConfig {
 		return undefined;
 	}
 
-	public get changeDirectoryToWorkspaceRoot(): boolean {
-		return Settings.isChangeDirectoryToWorkspaceRoot();
+	/** Whether a run of `filePath` changes into its directory first. */
+	public changesDirectory(filePath: string | undefined): boolean {
+		return Settings.isChangeDirectoryToWorkspaceRoot(filePath);
 	}
 
 	public get preserveEditorFocus(): boolean {
@@ -228,7 +238,7 @@ export class TestRunnerConfig {
 			(result && this.findConfigPath(filePath, undefined, result.framework)) ||
 			resolveConfigPathInTree(
 				['package.json'],
-				dirname(filePath),
+				isDirectory(filePath) ? filePath : dirname(filePath),
 				workspaceFolderPath,
 			);
 
@@ -236,15 +246,11 @@ export class TestRunnerConfig {
 	}
 
 	private getProjectPathFromConfig(filePath?: string): string | undefined {
-		const projectPath = Settings.getProjectPath();
+		const projectPath = Settings.getProjectPath(filePath);
 		if (projectPath) {
 			return resolve(this.getWorkspaceFolderPath(filePath), projectPath);
 		}
 		return undefined;
-	}
-
-	public get useNearestConfig(): boolean | undefined {
-		return Settings.isUseNearestConfig();
 	}
 
 	private getPackagePath(filePath?: string): string {
@@ -288,7 +294,7 @@ export class TestRunnerConfig {
 		return {
 			currentWorkspaceFolderPath: this.getWorkspaceFolderPath(targetPath),
 			projectPathFromConfig: this.getProjectPathFromConfig(targetPath),
-			useNearestConfig: this.useNearestConfig,
+			useNearestConfig: Settings.isUseNearestConfig(targetPath),
 		};
 	}
 
@@ -334,60 +340,11 @@ export class TestRunnerConfig {
 		return this.findConfigPath(targetPath, undefined, 'rstest') || '';
 	}
 
-	public get runOptions(): string[] | null {
-		return Settings.getJestRunOptions();
-	}
-
-	public get debugOptions(): Partial<vscode.DebugConfiguration> {
-		return Settings.getJestDebugOptions();
-	}
-
-	public get vitestDebugOptions(): Partial<vscode.DebugConfiguration> {
-		return Settings.getVitestDebugOptions();
-	}
-
-	public get nodeTestDebugOptions(): Partial<vscode.DebugConfiguration> {
-		return Settings.getNodeTestDebugOptions();
-	}
-
-	public get vitestRunOptions(): string[] | null {
-		return Settings.getVitestRunOptions() ?? this.runOptions;
-	}
-
-	public get nodeTestRunOptions(): string[] | null {
-		return Settings.getNodeTestRunOptions();
-	}
-
-	public get bunRunOptions(): string[] | null {
-		return Settings.getBunRunOptions();
-	}
-
-	public get denoRunOptions(): string[] | null {
-		return Settings.getDenoRunOptions();
-	}
-
-	public get bunDebugOptions(): Partial<vscode.DebugConfiguration> {
-		return Settings.getBunDebugOptions();
-	}
-
-	public get denoDebugOptions(): Partial<vscode.DebugConfiguration> {
-		return Settings.getDenoDebugOptions();
-	}
-
-	public get rstestRunOptions(): string[] | null {
-		return Settings.getRstestRunOptions();
-	}
-
-	public get rstestDebugOptions(): Partial<vscode.DebugConfiguration> {
-		return Settings.getRstestDebugOptions();
-	}
-
-	public get isCodeLensEnabled(): boolean {
-		return Settings.isCodeLensEnabled();
-	}
-
-	public get codeLensOptions(): CodeLensOption[] {
-		return Settings.getCodeLensOptions();
+	/** The CodeLens actions to show in `filePath`; none when switched off. */
+	public getCodeLensOptions(filePath: string): CodeLensOption[] {
+		return Settings.isCodeLensEnabled(filePath)
+			? Settings.getCodeLensOptions(filePath)
+			: [];
 	}
 
 	public getAllPotentialSourceFiles(): string {
