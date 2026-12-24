@@ -39,7 +39,8 @@ it.each([
 });
 ```
 
-Set `"jestrunner.enableCodeLens": false` to hide the actions when you only use the Test Explorer.
+Set `"jestrunner.enableCodeLens": false` to hide the actions when you only use the Test Explorer. Both
+settings apply at once, without reloading the window.
 
 ## Test Explorer
 
@@ -77,6 +78,9 @@ run everything below that path. The menu knows only the file name, not your conf
 names such as `cart.test.ts`, `cart_test.ts` or `app.e2e-spec.ts` and for scripts below `__tests__`. For a test
 file with another name (a custom `testMatch`), open it and use the editor menu or the Command Palette, or run its
 folder.
+
+For a folder the framework is the one of the folder itself or, if it has none, of the nearest folder above, so
+`packages/web` with a Vitest config runs Vitest even when the root uses Jest.
 
 **Command Palette** (++ctrl+shift+p++ / ++cmd+shift+p++):
 

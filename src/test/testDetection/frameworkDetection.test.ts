@@ -6,7 +6,6 @@ import type { TestFrameworkName } from '../../testDetection/frameworkDefinitions
 import {
 	detectTestFramework,
 	findTestFrameworkDirectory,
-	invalidateNodeTestCache,
 	isBunTestFile,
 	isDenoTestFile,
 	isFrameworkUsedIn,
@@ -846,7 +845,7 @@ describe('frameworkDetection', () => {
 			mockedFs.readFileSync = jest
 				.fn()
 				.mockReturnValue("import { test } from 'node:test';");
-			invalidateNodeTestCache(testFile);
+			cacheManager.invalidate(testFile);
 
 			expect(isBunTestFile(testFile)).toBe(false);
 			expect(isNodeTestFile(testFile)).toBe(true);

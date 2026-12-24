@@ -1,7 +1,7 @@
 # Architecture
 
 Jest Runner is a single VS Code extension host process, bundled by Vite into `dist/extension.js`. It has no
-background server and no long-running watcher of its own: it reacts to what you click, builds a command for
+background server and no test watcher of its own: it reacts to what you click, builds a command for
 the test framework of that file, runs it, and (in the Test Explorer) reads the results back. This page gives the
 big picture; the pages under *Internals* follow each part down to the functions.
 
@@ -249,6 +249,7 @@ src/
 │   ├── frameworkDefinitions.ts   names, config files, binaries, default patterns
 │   ├── frameworkDetection.ts     which framework, which directory
 │   ├── testFileDetection.ts      which patterns, does the file match
+│   ├── DetectionWatcher.ts       invalidates the caches on file, config and setting changes
 │   ├── testFileCache.ts          the cached "is test file" decision
 │   ├── configParsing.ts          config path lookup, custom config validation
 │   ├── patternMatching.ts        glob / regex matching, Jest-vs-Vitest tie break

@@ -444,8 +444,10 @@ class EventEmitter<T> {
 	};
 
 	fire(data: T): void {
-		for (const listener of this.listeners) {
-			listener(data);
+		// As in VS Code, listeners added while firing miss this event and
+		// removed ones are skipped.
+		for (const listener of [...this.listeners]) {
+			if (this.listeners.includes(listener)) listener(data);
 		}
 	}
 

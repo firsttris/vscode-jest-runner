@@ -1,8 +1,6 @@
 import { statSync } from 'node:fs';
 import { dirname } from 'node:path';
 import * as vscode from 'vscode';
-import { cacheManager } from '../cache/CacheManager';
-import { invalidateNodeTestCache } from '../testDetection/frameworkDetection';
 import { testFileCache } from '../testDetection/testFileCache';
 import {
 	findFileTestItem,
@@ -10,8 +8,11 @@ import {
 	getOrCreateFileTestItem,
 	parseTestsInFile,
 } from '../testDiscovery';
-import type { TestRunnerConfig } from '../testRunnerConfig';
 
+/**
+ * Keeps the tree in sync with the test files. The detection caches are already
+ * up to date when its handlers run (see DetectionWatcher).
+ */
 export class TestFileWatcher {
 	private disposables: vscode.Disposable[] = [];
 
@@ -24,7 +25,7 @@ export class TestFileWatcher {
 
 	constructor(
 		private readonly testController: vscode.TestController,
-		private readonly testRunnerConfig: TestRunnerConfig,
+		private readonly sourceFiles: vscode.FileSystemWatcher,
 	) {
 		this.setupFileWatcher();
 		this.setupDocumentOpenHandler();
@@ -32,11 +33,7 @@ export class TestFileWatcher {
 	}
 
 	private setupFileWatcher(): void {
-		const pattern = this.testRunnerConfig.getAllPotentialSourceFiles();
-		const watcher = vscode.workspace.createFileSystemWatcher(pattern);
-
-		watcher.onDidChange((uri) => {
-			invalidateNodeTestCache(uri.fsPath);
+		const onChange = this.sourceFiles.onDidChange((uri) => {
 			const item = findFileTestItem(
 				this.testController,
 				vscode.workspace.getWorkspaceFolder(uri),
@@ -47,7 +44,7 @@ export class TestFileWatcher {
 			}
 		});
 
-		watcher.onDidCreate((uri) => {
+		const onCreate = this.sourceFiles.onDidCreate((uri) => {
 			const workspaceFolder = vscode.workspace.getWorkspaceFolder(uri);
 			if (!workspaceFolder || !testFileCache.isTestFile(uri.fsPath)) {
 				return;
@@ -60,8 +57,7 @@ export class TestFileWatcher {
 			parseTestsInFile(uri.fsPath, testItem, this.testController);
 		});
 
-		watcher.onDidDelete((uri) => {
-			cacheManager.invalidate(uri.fsPath);
+		const onDelete = this.sourceFiles.onDidDelete((uri) => {
 			this.parsedMtimes.delete(uri.fsPath);
 
 			this.testController.items.delete(uri.fsPath);
@@ -82,7 +78,7 @@ export class TestFileWatcher {
 			}
 		});
 
-		this.disposables.push(watcher);
+		this.disposables.push(onChange, onCreate, onDelete);
 	}
 
 	private setupDocumentOpenHandler(): void {
@@ -140,8 +136,6 @@ export class TestFileWatcher {
 			if (!testFileCache.isTestFile(filePath)) {
 				return;
 			}
-
-			invalidateNodeTestCache(filePath);
 
 			let testItem = this.testController.items.get(filePath);
 

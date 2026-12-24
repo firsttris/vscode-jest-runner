@@ -28,7 +28,13 @@ export class TestConfigWatcher {
 		const watcher = vscode.workspace.createFileSystemWatcher(
 			`**/{${[...configFiles].join(',')}}`,
 		);
-		const handleConfigChange = () => this._onDidChange.fire();
+		const handleConfigChange = (uri: vscode.Uri) => {
+			// An install writes thousands of these; the project's own
+			// package.json or lockfile changes with it.
+			if (!/[\\/]node_modules[\\/]/.test(uri.fsPath)) {
+				this._onDidChange.fire();
+			}
+		};
 		watcher.onDidChange(handleConfigChange);
 		watcher.onDidCreate(handleConfigChange);
 		watcher.onDidDelete(handleConfigChange);
