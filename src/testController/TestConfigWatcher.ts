@@ -62,6 +62,7 @@ export class TestConfigWatcher {
 
 		addPaths(jestConfigPath);
 		addPaths(vitestConfigPath);
+		addPaths(Settings.getPlaywrightConfigPath());
 
 		const handleConfigChange = () => this._onDidChange.fire();
 

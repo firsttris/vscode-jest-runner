@@ -2,6 +2,7 @@ import * as fs from 'node:fs';
 import * as moduleLib from 'node:module';
 import { resolve } from 'node:path';
 import * as vscode from 'vscode';
+import { cacheManager } from '../cache/CacheManager';
 import * as frameworkDetection from '../testDetection/frameworkDetection';
 import { TestRunnerConfig } from '../testRunnerConfig';
 import { isWindows, normalizePath } from '../utils/PathUtils';
@@ -24,6 +25,8 @@ const its = {
 	windows: isWindows() ? it : it.skip,
 	linux: ['linux', 'darwin'].includes(process.platform) ? it : it.skip,
 };
+
+beforeEach(() => cacheManager.invalidateAll());
 
 describe('TestRunnerConfig', () => {
 	describes.windows('Windows style paths', () => {

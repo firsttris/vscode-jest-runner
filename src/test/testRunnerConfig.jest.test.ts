@@ -1,11 +1,14 @@
 import * as fs from 'node:fs';
 import * as vscode from 'vscode';
+import { cacheManager } from '../cache/CacheManager';
 import { TestRunnerConfig } from '../testRunnerConfig';
 import {
 	Uri,
 	WorkspaceConfiguration,
 	WorkspaceFolder,
 } from './__mocks__/vscode';
+
+beforeEach(() => cacheManager.invalidateAll());
 
 describe('TestRunnerConfig', () => {
 	describe('jestCommand', () => {

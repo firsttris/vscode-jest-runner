@@ -1,6 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
+import { cacheManager } from '../cache/CacheManager';
 import { TestRunnerConfig } from '../testRunnerConfig';
 import { isWindows, normalizePath } from '../utils/PathUtils';
 import {
@@ -10,6 +11,8 @@ import {
 	WorkspaceConfiguration,
 	WorkspaceFolder,
 } from './__mocks__/vscode';
+
+beforeEach(() => cacheManager.invalidateAll());
 
 describe('TestRunnerConfig', () => {
 	describe('buildJestArgs', () => {
