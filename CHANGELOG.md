@@ -4,7 +4,7 @@ Every release with its pull requests is listed under
 [Releases on GitHub](https://github.com/firsttris/vscode-jest-runner/releases). This file sums up what changed
 for users; releases with only dependency, documentation or CI updates are left out.
 
-## Unreleased
+## 0.5.0 - 2026-12-25
 
 ### Added
 
