@@ -111,6 +111,14 @@ export const getRstestDebugOptions = (): Partial<vscode.DebugConfiguration> =>
 export const getProjectPath = (): string | undefined =>
 	getConfig<string>('jestrunner.projectPath');
 
+/** Directories to search for tests; empty when not configured. */
+export const getTestSearchDirectories = (): string[] => {
+	const directories = getConfig<unknown>('jestrunner.testSearchDirectories');
+	return Array.isArray(directories)
+		? directories.filter((dir) => typeof dir === 'string' && dir !== '')
+		: [];
+};
+
 export const isChangeDirectoryToWorkspaceRoot = (): boolean =>
 	getConfig('jestrunner.changeDirectoryToWorkspaceRoot', true);
 

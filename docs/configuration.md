@@ -28,6 +28,7 @@ Every `*Command` setting supports the variables `${workspaceFolder}`, `${workspa
 | Setting | Type | Default | Description |
 |---|---|---|---|
 | `jestrunner.projectPath` | string | `""` | Directory to run tests from, absolute or relative to the workspace folder (`./packages/app`). Also the root for Test Explorer discovery. |
+| `jestrunner.testSearchDirectories` | string[] | `[]` | Directories the Test Explorer searches for tests, absolute or relative to the workspace folder: `["packages/app", "packages/api"]`. In a large monorepo this avoids scanning the rest. Empty: `projectPath`, else the whole workspace folder. |
 | `jestrunner.changeDirectoryToWorkspaceRoot` | boolean | `true` | Change into a directory before running. Order: `projectPath`, then the directory of the nearest framework config or `package.json`, then the workspace folder. |
 | `jestrunner.useNearestConfig` | boolean | `false` | Look for the nearest config file above the test file instead of the one at the root. For nested projects. With `false` and no `configPath`, no `-c` is passed and the framework resolves the config itself. |
 | `jestrunner.configPath` | string or object | `""` | Jest config, relative to `projectPath` or the workspace folder. As an object it maps globs to configs, first match wins: `{"**/*.it.spec.ts": "jest.it.config.js", "**/*.spec.ts": "jest.config.js"}`. |

@@ -1,7 +1,11 @@
 import { resolve } from 'node:path';
 import * as vscode from 'vscode';
 import * as parser from '../parser';
-import { discoverTests, parseUnparsedFiles } from '../testDiscovery';
+import {
+	discoverTests,
+	findTestFiles,
+	parseUnparsedFiles,
+} from '../testDiscovery';
 import type { TestRunnerConfig } from '../testRunnerConfig';
 import { TestItem } from './__mocks__/vscode';
 
@@ -153,6 +157,48 @@ describe('discoverTests - hierarchical', () => {
 			'**/node_modules/**',
 		);
 	});
+
+	it.each([
+		[
+			'each of them once',
+			['packages/a', './apps/web', 'packages/a/'],
+			['packages/a', 'apps/web'],
+		],
+		[
+			'none below another one',
+			['packages/a/src', 'packages', 'packages-old'],
+			['packages', 'packages-old'],
+		],
+		['an absolute one', ['/external/repo'], ['/external/repo']],
+		['projectPath when the list is empty', [], ['app']],
+	])(
+		'searches the configured directories: %s',
+		async (_, configured, searched) => {
+			jest.spyOn(vscode.workspace, 'getConfiguration').mockReturnValue({
+				get: (key: string, defaultValue?: unknown) =>
+					({
+						'jestrunner.projectPath': 'app',
+						'jestrunner.testSearchDirectories': configured,
+					})[key] ?? defaultValue,
+			} as any);
+			const findFiles = jest
+				.fn()
+				.mockImplementation(async ({ base }) => [
+					{ fsPath: resolve(base, 'cart.test.ts') },
+				]);
+			vscode.workspace.findFiles = findFiles;
+
+			const files = await findTestFiles('/root', mockJestConfig);
+
+			const directories = searched.map((dir) => resolve('/root', dir));
+			expect(findFiles.mock.calls.map(([{ base }]) => base)).toEqual(
+				directories,
+			);
+			expect(files).toEqual(
+				directories.map((dir) => resolve(dir, 'cart.test.ts')),
+			);
+		},
+	);
 
 	it('should not create test items when configured projectPath has no matches', async () => {
 		jest.spyOn(vscode.workspace, 'getConfiguration').mockReturnValue({

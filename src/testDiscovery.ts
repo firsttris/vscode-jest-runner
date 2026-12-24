@@ -1,6 +1,14 @@
-import { basename, dirname, join, relative, resolve, sep } from 'node:path';
+import {
+	basename,
+	dirname,
+	isAbsolute,
+	join,
+	relative,
+	resolve,
+	sep,
+} from 'node:path';
 import * as vscode from 'vscode';
-import { getProjectPath } from './config/Settings';
+import { getProjectPath, getTestSearchDirectories } from './config/Settings';
 import { parseTestFile } from './parser';
 import { testFileCache } from './testDetection/testFileCache';
 import type { TestRunnerConfig } from './testRunnerConfig';
@@ -265,26 +273,48 @@ export function processTestNodes(
 	}
 }
 
+/**
+ * jestrunner.testSearchDirectories, else projectPath, else the whole folder.
+ * Directories inside another one are left out: it already covers them.
+ */
+function getSearchDirectories(folderPath: string): string[] {
+	const configured = getTestSearchDirectories();
+	const directories = [
+		...new Set(
+			(configured.length > 0 ? configured : [getProjectPath() || '']).map(
+				(directory) => resolve(folderPath, directory),
+			),
+		),
+	];
+	const isInside = (directory: string, other: string) => {
+		const path = relative(other, directory);
+		return path !== '' && !isAbsolute(path) && path.split(sep)[0] !== '..';
+	};
+	return directories.filter(
+		(directory) => !directories.some((other) => isInside(directory, other)),
+	);
+}
+
 export async function findTestFiles(
 	folderPath: string,
 	jestConfig: TestRunnerConfig,
 ): Promise<string[]> {
-	const configuredProjectPath = getProjectPath();
-	const discoveryRootPath = configuredProjectPath
-		? resolve(folderPath, configuredProjectPath)
-		: folderPath;
+	const directories = getSearchDirectories(folderPath);
+	logDebug(`Searching for tests in ${directories.join(', ')}`);
 
-	if (configuredProjectPath) {
-		logDebug(
-			`Using jestrunner.projectPath for discovery root: ${discoveryRootPath}`,
+	const files: vscode.Uri[] = [];
+	for (const directory of directories) {
+		const pattern = new vscode.RelativePattern(
+			directory,
+			jestConfig.getAllPotentialSourceFiles(),
 		);
+		for (const file of await vscode.workspace.findFiles(
+			pattern,
+			'**/node_modules/**',
+		)) {
+			files.push(file);
+		}
 	}
-
-	const pattern = new vscode.RelativePattern(
-		discoveryRootPath,
-		jestConfig.getAllPotentialSourceFiles(),
-	);
-	const files = await vscode.workspace.findFiles(pattern, '**/node_modules/**');
 
 	const testFiles: string[] = [];
 	for (const [index, file] of files.entries()) {

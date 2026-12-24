@@ -38,7 +38,8 @@ since results are reported to the items of the tests. Debug starts a whole file 
 `discoverAllTests()` clears all caches and the tree, then runs `discoverTests` for each workspace folder:
 
 1. `findTestFiles` scans with `vscode.workspace.findFiles('**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}', '**/node_modules/**')`
-   below the workspace folder (or `jestrunner.projectPath`), and keeps the files for which
+   below each directory of `jestrunner.testSearchDirectories` (else `jestrunner.projectPath`, else the workspace
+   folder), and keeps the files for which
    `testFileCache.isTestFile` is true. The check runs in batches of 50 with a `setImmediate` yield in between,
    so a large workspace does not freeze the extension host.
 2. For each test file, `getOrCreateFileTestItem` creates the **folder chain** (`getOrCreateFolderTestItem`,
