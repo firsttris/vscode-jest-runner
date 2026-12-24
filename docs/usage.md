@@ -117,7 +117,7 @@ mode on the command line: its CodeLens is left out, and the command shows a mess
 
 **Run Jest and update Snapshots** adds `-u` to the run of the test at the cursor; the **Update Snapshots**
 profile of the Test Explorer does the same for any selection. Node.js gets `--test-update-snapshots` (Node.js
-22.3 or newer), Deno `-- --update`, which `assertSnapshot` of `@std/testing/snapshot` reads. Snapshots of Deno's
+22.13 or newer, before that also with `--experimental-test-snapshots` from 22.3), Deno `-- --update`, which `assertSnapshot` of `@std/testing/snapshot` reads. Snapshots of Deno's
 built-in `t.assertSnapshot()` need `deno test -u` in a terminal.
 
 ## What each framework supports
