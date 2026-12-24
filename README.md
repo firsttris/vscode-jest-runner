@@ -278,7 +278,7 @@ Yes. Jest Runner ships no default keybindings so it never collides with yours; a
 { "key": "alt+4", "command": "extension.runPrevJest" }
 ```
 
-All commands keep their historic `Jest` names, but each one runs the framework of the current file. The full list
+The command IDs keep their historic `Jest` names, but each one runs the framework of the current file. The full list
 is under [Context menus and commands](https://firsttris.github.io/vscode-jest-runner/usage.html#context-menus-and-commands).
 </details>
 

@@ -139,7 +139,8 @@ export function activate(context: vscode.ExtensionContext): void {
 	registerCommand(
 		context,
 		'extension.runJestPath',
-		async (argument: vscode.Uri) => jestRunner.runTestsOnPath(argument.fsPath),
+		async (argument?: vscode.Uri) =>
+			jestRunner.runTestsOnPath(argument?.fsPath),
 	);
 
 	registerCommand(context, 'extension.runJestAndUpdateSnapshots', async () =>
@@ -164,8 +165,8 @@ export function activate(context: vscode.ExtensionContext): void {
 	registerCommand(
 		context,
 		'extension.debugJestPath',
-		async (argument: vscode.Uri) =>
-			jestRunner.debugTestsOnPath(argument.fsPath),
+		async (argument?: vscode.Uri) =>
+			jestRunner.debugTestsOnPath(argument?.fsPath),
 	);
 
 	registerCommand(context, 'extension.runPrevJest', async () =>

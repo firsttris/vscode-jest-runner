@@ -69,30 +69,34 @@ or `bun.lock` (or to a `jestrunner.*` setting) re-discovers the whole workspace.
 
 ## Context menus and commands
 
-**Editor context menu** (right-click inside a test file): **Run Jest** and **Debug Jest** run the test at the
+**Editor context menu** (right-click inside a test file): **Run Test** and **Debug Test** run the test at the
 cursor. If you select text first, the selection is used as the test name.
 
-**Explorer context menu** (right-click a file or folder): **Run Jest on Path** and **Debug Jest on Path** run
-everything below that path.
+**Explorer context menu** (right-click a folder or test file): **Run Tests on Path** and **Debug Tests on Path**
+run everything below that path. The menu knows only the file name, not your config, so for files it shows them for
+names such as `cart.test.ts`, `cart_test.ts` or `app.e2e-spec.ts` and for scripts below `__tests__`. For a test
+file with another name (a custom `testMatch`), open it and use the editor menu or the Command Palette, or run its
+folder.
 
 **Command Palette** (++ctrl+shift+p++ / ++cmd+shift+p++):
 
 | Command | ID | Description |
 |---|---|---|
-| Run Jest | `extension.runJest` | Test at the cursor |
-| Debug Jest | `extension.debugJest` | Test at the cursor, in the debugger |
-| Run Jest on File | `extension.runJestFile` | Whole file |
-| Run Jest File in Watch Mode | `extension.runJestFileWithWatchMode` | Whole file with `--watch` |
-| Run Jest File and generate Coverage | `extension.runJestFileWithCoverage` | Whole file with `--coverage` |
-| Run Jest --watch | `extension.watchJest` | Test at the cursor with `--watch` |
-| Run Jest and generate Coverage | `extension.runJestCoverage` | Test at the cursor with `--coverage` |
-| Run Jest and update Snapshots | `extension.runJestAndUpdateSnapshots` | Test at the cursor with `-u` |
-| Run Jest - Run Previous Test | `extension.runPrevJest` | Repeats the last terminal or debug run |
-| Run Jest on Path | `extension.runJestPath` | A path (used by the explorer menu) |
-| Debug Jest on Path | `extension.debugJestPath` | A path, in the debugger |
+| Run Test | `extension.runJest` | Test at the cursor |
+| Debug Test | `extension.debugJest` | Test at the cursor, in the debugger |
+| Run Test File | `extension.runJestFile` | Whole file |
+| Run Test File in Watch Mode | `extension.runJestFileWithWatchMode` | Whole file with `--watch` |
+| Run Test File with Coverage | `extension.runJestFileWithCoverage` | Whole file with `--coverage` |
+| Run Test in Watch Mode | `extension.watchJest` | Test at the cursor with `--watch` |
+| Run Test with Coverage | `extension.runJestCoverage` | Test at the cursor with `--coverage` |
+| Run Test and Update Snapshots | `extension.runJestAndUpdateSnapshots` | Test at the cursor with `-u` |
+| Run Previous Test | `extension.runPrevJest` | Repeats the last terminal or debug run |
+| Run Tests on Path | `extension.runJestPath` | The path chosen in the explorer, else the file in the editor |
+| Debug Tests on Path | `extension.debugJestPath` | The same, in the debugger |
 
-The commands keep their historic `Jest` names, but each one works for every supported framework: the framework
-of the current file decides which binary runs.
+The palette lists them as **Jest Runner: Run Test** and so on. Each command works for every supported framework:
+the framework of the current file decides which binary runs. The IDs keep their historic `Jest` names, so existing
+keybindings keep working.
 
 ## Keyboard shortcuts
 
@@ -108,13 +112,13 @@ for example:
 
 ## Watch mode
 
-**Run --watch** (CodeLens) or **Run Jest --watch** (command) passes `--watch` to Jest or Vitest, and the
+**Run --watch** (CodeLens) or **Run Test in Watch Mode** (command) passes `--watch` to Jest or Vitest, and the
 terminal stays open re-running the test on each save. For Vitest the `run` sub-command is left out so that
 Vitest's own watch mode takes over. Other frameworks receive `--watch` verbatim.
 
 ## Snapshots
 
-**Run Jest and update Snapshots** adds `-u` to the run of the test at the cursor; the **Update Snapshots**
+**Run Test and Update Snapshots** adds `-u` to the run of the test at the cursor; the **Update Snapshots**
 profile of the Test Explorer does the same for any selection.
 
 ## Coverage
@@ -123,7 +127,7 @@ Coverage has three entry points that all end in the same place, the VS Code cove
 
 - the **Coverage** profile in the Test Explorer (the shield icon),
 - the `coverage` and `current-test-coverage` CodeLens actions,
-- the commands **Run Jest and generate Coverage** and **Run Jest File and generate Coverage**.
+- the commands **Run Test with Coverage** and **Run Test File with Coverage**.
 
 The CodeLens and command variants only pass `--coverage` to the terminal; the framework writes its usual
 report. The Test Explorer profile additionally reads the report back and shows it inline.
@@ -147,8 +151,10 @@ for the mechanics.
 ## Where the output goes
 
 Terminal runs (CodeLens, context menu, commands) show the full output of the test runner in a terminal named
-`jest` or `vitest`. The terminal is reused as long as the framework, working directory and environment stay the
-same. With `"jestrunner.preserveEditorFocus": true` the terminal opens without stealing focus.
+`jest` or `vitest`. Runs with the same framework, working directory and environment share a terminal, and up to
+five terminals are kept. A terminal with a running watch is never closed or typed into: other runs open a new one.
+Without VS Code's shell integration Jest Runner cannot see that you ended a watch and leaves its terminal alone until
+you close it. With `"jestrunner.preserveEditorFocus": true` the terminal opens without stealing focus.
 
 Test Explorer runs show the runner output, `console.log` included, live in the **Test Results** panel. Diagnostics from Jest Runner itself,
 such as which config was parsed or which command was started, go to the **Jest Runner** output channel; set

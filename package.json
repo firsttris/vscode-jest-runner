@@ -334,47 +334,58 @@
     "commands": [
       {
         "command": "extension.runJest",
-        "title": "Run Jest"
+        "title": "Run Test",
+        "category": "Jest Runner"
       },
       {
         "command": "extension.runJestPath",
-        "title": "Run Jest on Path"
+        "title": "Run Tests on Path",
+        "category": "Jest Runner"
       },
       {
         "command": "extension.runJestCoverage",
-        "title": "Run Jest and generate Coverage"
+        "title": "Run Test with Coverage",
+        "category": "Jest Runner"
       },
       {
         "command": "extension.runJestAndUpdateSnapshots",
-        "title": "Run Jest and update Snapshots"
+        "title": "Run Test and Update Snapshots",
+        "category": "Jest Runner"
       },
       {
         "command": "extension.runPrevJest",
-        "title": "Run Jest - Run Previous Test"
+        "title": "Run Previous Test",
+        "category": "Jest Runner"
       },
       {
         "command": "extension.runJestFile",
-        "title": "Run Jest on File"
+        "title": "Run Test File",
+        "category": "Jest Runner"
       },
       {
         "command": "extension.debugJest",
-        "title": "Debug Jest"
+        "title": "Debug Test",
+        "category": "Jest Runner"
       },
       {
         "command": "extension.debugJestPath",
-        "title": "Debug Jest on Path"
+        "title": "Debug Tests on Path",
+        "category": "Jest Runner"
       },
       {
         "command": "extension.runJestFileWithCoverage",
-        "title": "Run Jest File and generate Coverage"
+        "title": "Run Test File with Coverage",
+        "category": "Jest Runner"
       },
       {
         "command": "extension.runJestFileWithWatchMode",
-        "title": "Run Jest File in Watch Mode"
+        "title": "Run Test File in Watch Mode",
+        "category": "Jest Runner"
       },
       {
         "command": "extension.watchJest",
-        "title": "Run Jest --watch"
+        "title": "Run Test in Watch Mode",
+        "category": "Jest Runner"
       }
     ],
     "menus": {
@@ -393,10 +404,12 @@
       "explorer/context": [
         {
           "command": "extension.runJestPath",
+          "when": "explorerResourceIsFolder || resourceFilename =~ /[._-](test|spec)\\.[cm]?[jt]sx?$/ || resourcePath =~ /[\\\\\\/]__tests__[\\\\\\/].*\\.[cm]?[jt]sx?$/",
           "group": "02_testrunner@1"
         },
         {
           "command": "extension.debugJestPath",
+          "when": "explorerResourceIsFolder || resourceFilename =~ /[._-](test|spec)\\.[cm]?[jt]sx?$/ || resourcePath =~ /[\\\\\\/]__tests__[\\\\\\/].*\\.[cm]?[jt]sx?$/",
           "group": "02_testrunner@2"
         }
       ]
