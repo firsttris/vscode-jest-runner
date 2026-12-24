@@ -2,10 +2,7 @@ import { spawn } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
 import * as vscode from 'vscode';
-import {
-	executeTestCommand,
-	executeTestCommandFast,
-} from '../execution/TestProcessRunner';
+import { executeTestCommand } from '../execution/TestProcessRunner';
 import { WorkspaceConfiguration } from './__mocks__/vscode';
 
 jest.mock('node:child_process', () => ({
@@ -124,47 +121,6 @@ describe('TestProcessRunner spawn behavior', () => {
 		expect(shown).toBe('{"testResults":[]}\r\nwarn\r\n');
 	});
 
-	it('should parse command/env and use non-shell spawn in executeTestCommandFast', async () => {
-		const childProcess = createMockChildProcess();
-		(spawn as unknown as jest.Mock).mockReturnValue(childProcess);
-
-		const run = {
-			appendOutput: jest.fn(),
-			failed: jest.fn(),
-			skipped: jest.fn(),
-			passed: jest.fn(),
-		} as unknown as vscode.TestRun;
-
-		const promise = executeTestCommandFast(
-			'FOO=bar node ./node_modules/jest/bin/jest.js',
-			['--runInBand'],
-			createToken(),
-			{ id: 'test-id' } as unknown as vscode.TestItem,
-			run,
-			'/workspace',
-			{ BAR: 'baz' },
-		);
-
-		childProcess.emit('close', 0);
-
-		await promise;
-
-		expect(spawn).toHaveBeenCalledWith(
-			'node',
-			['./node_modules/jest/bin/jest.js', '--runInBand'],
-			expect.objectContaining({
-				cwd: '/workspace',
-				shell: false,
-				env: expect.objectContaining({
-					FORCE_COLOR: 'true',
-					FOO: 'bar',
-					BAR: 'baz',
-				}),
-			}),
-		);
-		expect((run as any).passed).toHaveBeenCalled();
-	});
-
 	it('should unquote shell-style args for non-shell executeTestCommand', async () => {
 		const childProcess = createMockChildProcess();
 		(spawn as unknown as jest.Mock).mockReturnValue(childProcess);
@@ -249,37 +205,6 @@ describe('TestProcessRunner spawn behavior', () => {
 			const result = await promise;
 
 			expect(result?.output).toBe('prüft Größe\n');
-		});
-
-		it('should decode output correctly in executeTestCommandFast', async () => {
-			const childProcess = createMockChildProcess();
-			(spawn as unknown as jest.Mock).mockReturnValue(childProcess);
-			const run = {
-				appendOutput: jest.fn(),
-				failed: jest.fn(),
-				skipped: jest.fn(),
-				passed: jest.fn(),
-			} as unknown as vscode.TestRun;
-
-			const promise = executeTestCommandFast(
-				'npx jest',
-				[],
-				createToken(),
-				{ id: 'test-id' } as unknown as vscode.TestItem,
-				run,
-				'/workspace',
-			);
-			await writeSplitUtf8(childProcess.stderr, 'prüft Größe');
-			childProcess.emit('close', 1);
-			await promise;
-
-			const appended = (run.appendOutput as jest.Mock).mock.calls
-				.map(([chunk]) => chunk)
-				.join('');
-			expect(appended).toBe('prüft Größe');
-			expect((run.failed as jest.Mock).mock.calls[0][1].message).toBe(
-				'prüft Größe',
-			);
 		});
 	});
 
@@ -443,51 +368,6 @@ describe('TestProcessRunner spawn behavior', () => {
 				structuredResultsProcessed: false,
 			});
 			expect(run.failed).not.toHaveBeenCalled();
-		});
-
-		it('should report skipped once when a fast run is cancelled', async () => {
-			const childProcess = createMockChildProcess();
-			(spawn as unknown as jest.Mock).mockReturnValue(childProcess);
-			const run = createRun();
-			const { token, cancel } = createCancellableToken();
-
-			const promise = executeTestCommandFast(
-				'npx jest',
-				[],
-				token,
-				testItem,
-				run,
-				'/workspace',
-			);
-			cancel();
-			childProcess.emit('close', null);
-			await promise;
-
-			expect(run.skipped).toHaveBeenCalledTimes(1);
-			expect(run.failed).not.toHaveBeenCalled();
-		});
-
-		it('should report failed once when a fast run fails to spawn', async () => {
-			const childProcess = createMockChildProcess();
-			(spawn as unknown as jest.Mock).mockReturnValue(childProcess);
-			const run = createRun();
-
-			const promise = executeTestCommandFast(
-				'missing-binary',
-				[],
-				createToken(),
-				testItem,
-				run,
-				'/workspace',
-			);
-			childProcess.emit('error', new Error('spawn missing-binary ENOENT'));
-			childProcess.emit('close', -2);
-			await promise;
-
-			expect(run.failed).toHaveBeenCalledTimes(1);
-			expect((run.failed as jest.Mock).mock.calls[0][1].message).toContain(
-				'ENOENT',
-			);
 		});
 	});
 });

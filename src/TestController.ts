@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { cacheManager } from './cache/CacheManager';
 import { CoverageProvider } from './coverageProvider';
+import { ContinuousRuns } from './testController/ContinuousRuns';
 import { DebugHandler } from './testController/DebugHandler';
 import { TestFileWatcher } from './testController/TestFileWatcher';
 import { TestRunExecutor } from './testController/TestRunExecutor';
@@ -16,6 +17,7 @@ export class JestTestController {
 	private coverageProvider: CoverageProvider;
 
 	private testRunExecutor: TestRunExecutor;
+	private continuousRuns: ContinuousRuns;
 	private debugHandler: DebugHandler;
 	private fileWatcher: TestFileWatcher;
 
@@ -37,6 +39,12 @@ export class JestTestController {
 			this.jestConfig,
 			this.coverageProvider,
 		);
+		this.continuousRuns = new ContinuousRuns(
+			this.testController,
+			() => this.ensureTestsDiscovered(),
+			(request, token) => this.testRunExecutor.runHandler(request, token),
+		);
+		this.disposables.push(this.continuousRuns);
 		this.debugHandler = new DebugHandler(this.testController, this.jestConfig);
 		this.fileWatcher = new TestFileWatcher(
 			this.testController,
@@ -56,9 +64,14 @@ export class JestTestController {
 			'Run',
 			vscode.TestRunProfileKind.Run,
 			async (request, token) => {
+				if (request.continuous) {
+					return this.continuousRuns.start(request, token);
+				}
 				await this.ensureTestsDiscovered();
 				return this.testRunExecutor.runHandler(request, token);
 			},
+			true,
+			undefined,
 			true,
 		);
 

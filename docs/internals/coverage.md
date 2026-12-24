@@ -10,9 +10,10 @@ report, reads the report file and converts it to the VS Code coverage API. The c
 | Format | Frameworks | File | Produced by |
 |---|---|---|---|
 | Istanbul JSON (`coverage-final.json`) | Jest, Vitest, Rstest | `<coverage dir>/coverage-final.json` | `--coverageReporters=json` (Jest), `--coverage.reporter json --coverage.reportOnFailure` (Vitest), `--coverage` (Rstest) |
-| LCOV (`lcov.info`) | Node.js, Bun, Deno | `lcov.info` or `coverage/lcov.info` | the `lcov` test reporter (Node.js), `--coverage-reporter=lcov` (Bun), `deno coverage coverage --lcov > lcov.info` run by the executor (Deno) |
+| LCOV (`lcov.info`) | Node.js, Bun, Deno | a temporary file (Node.js), `lcov.info` or `coverage/lcov.info` | the `lcov` test reporter (Node.js), `--coverage-reporter=lcov` (Bun), `deno coverage coverage --lcov > lcov.info` run by the executor (Deno) |
 
-Playwright has no coverage support here.
+Playwright has no coverage support here: the Coverage profile shows a message, marks its tests as skipped and
+runs those of the other frameworks.
 
 ## Finding the report
 
@@ -27,7 +28,8 @@ Playwright has no coverage support here.
   workspace folder) and walks up to the workspace folder, checking `lcov.info` and `coverage/lcov.info` in
   each directory. Relative file names in the report are resolved against the report's directory.
 
-For Bun, the executor deletes a stale `coverage/lcov.info` before the run, so an old report is never shown
+For Node.js the executor knows the file, reads it with `readLcovCoverage` relative to the working directory of the
+run and deletes it. For Bun, the executor deletes a stale `coverage/lcov.info` before the run, so an old report is never shown
 when the new run fails to write one.
 
 ## Converting
@@ -55,10 +57,8 @@ Lines and columns are converted from Istanbul's 1-based lines to VS Code's 0-bas
 
 ## Where the Test Explorer calls it
 
-`TestRunExecutor.runStandardMode` → `processCoverageData(run, workspaceFolder, framework, configPath,
+`TestRunExecutor.runContextProcess` → `processCoverageData(run, workspaceFolder, framework, configPath,
 firstFile)` after the test results, in a `finally`, so a failed result parse does not lose the coverage.
-Fast mode is never used with coverage (`canUseFastMode` returns false), because the report must be read
-after the run.
 
 ## Terminal coverage
 

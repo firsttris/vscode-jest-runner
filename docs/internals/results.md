@@ -36,7 +36,7 @@ Because all parsers produce it, `testResultProcessor` and `TestMatcher` are fram
 
 ## Injected reporters
 
-`src/reporters/` holds three reporter templates as plain JavaScript. They are bundled into the extension as
+`src/reporters/` holds four reporter templates as plain JavaScript. They are bundled into the extension as
 strings (Vite `?raw` import) and written to `<tmp>/vscode-jest-runner-reporters/`, unless they are up to date, by
 `getReporterPaths()` (`reporterPaths.ts`):
 
@@ -45,11 +45,16 @@ strings (Vite `?raw` import) and written to `<tmp>/vscode-jest-runner-reporters/
 | `jest-reporter.cjs` | Jest reporter class, `onRunComplete(contexts, results)` | `--reporters default --reporters <path>` |
 | `vitest-reporter.cjs` | Vitest reporter object, `onTestRunEnd(testModules)` (Vitest 4+) or `onFinished(files)` (older) | `--reporter=default --reporter=<path>` |
 | `node-reporter.mjs` | `node:test` async generator reporter over `test:pass` / `test:fail` / `test:skip` / `test:todo` events | `--test-reporter <path> --test-reporter-destination stdout` |
+| `playwright-reporter.cjs` | Playwright reporter class, `onBegin(config, suite)`, `onError`, `onEnd` | environment variable `PW_TEST_REPORTER`, which adds it to the reporters of the config |
 
 Each maps the framework's own result objects to `JestResults` (the Jest reporter uses `testFilePath`, marks a
 suite with a `testExecError` as failed; the Vitest reporter walks the task tree and collects file-level
 `errors`; the Node reporter extracts `Expected` / `Received` from assertion errors) and then **emits one
 framed message** to stdout.
+
+The Playwright reporter combines the runs of a test in several projects (`failed` before `passed` before
+`skipped`) and prefixes messages with the project. Errors outside of tests (a file that does not load, a failed
+global setup) become a result without a file name; it is the message of every test that did not run.
 
 When a test failed in exactly one comparison, the reporters add the two values as `diff`: Jest from the
 matcher's `expected` / `actual`, Vitest from the texts it prepared, Node.js from the `AssertionError` of an
@@ -89,7 +94,7 @@ suppressed), `processTestResults(output, tests, run, framework, sessionId)` choo
 | Framework | Parser | Source |
 |---|---|---|
 | node-test | `tapParser.parseTapOutput` | TAP output: `# Subtest:` nesting, `ok`/`not ok` lines, `# SKIP`/`# TODO` directives, YAML diagnostics with `error`, `expected`, `actual`, `location` |
-| vitest | `OutputParser.parseVitestOutput` | the `--reporter=json` output, already in the Jest shape (Vitest mimics it) |
+| vitest | `OutputParser.parseVitestOutput` | JSON output in the Jest shape, if the user's run options add `--reporter=json` |
 | bun, deno, rstest | `junitParser.parseJUnitXML` | JUnit XML (Bun and Deno write a file that the executor appended to the output): `<testcase name file/classname>`, `<failure>`, `<skipped>`; names containing `>` are split into ancestors and title |
 | jest and anything else | `OutputParser.parseJestOutput` | the `--json` output, found by brace matching from `{"numFailedTestSuites"`, `{"testResults"` or `{"numTotalTestSuites"` even when logs surround it |
 
@@ -138,8 +143,3 @@ fallback for labels that were cleaned (`Foo.prototype.bar.name` → `bar`), neve
 template variable.
 
 A label that is only a template variable (`it('%s', ...)`) matches by ancestors alone.
-
-## Fast mode
-
-A single test without coverage skips all of this: `executeTestCommandFast` reports `passed` on exit code 0,
-`failed` with the stripped stderr or stdout otherwise, and `skipped` on cancel. The command has no reporter.

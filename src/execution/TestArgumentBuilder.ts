@@ -35,9 +35,11 @@ export function buildTestArgs(
 	collectCoverage: boolean,
 	jestConfig: TestRunnerConfig,
 	testController: vscode.TestController,
+	/** Where Node.js writes its coverage report. */
+	lcovPath?: string,
 ): string[] {
 	const strategies: Record<TestFrameworkName, TestArgumentStrategy> = {
-		'node-test': new NodeTestStrategy(jestConfig, testController),
+		'node-test': new NodeTestStrategy(jestConfig, testController, lcovPath),
 		bun: new BunTestStrategy(jestConfig),
 		deno: new DenoTestStrategy(jestConfig, testController),
 		vitest: new VitestStrategy(jestConfig, testController),
@@ -174,6 +176,14 @@ class NodeTestStrategy
 	extends JestLikeStrategy
 	implements TestArgumentStrategy
 {
+	constructor(
+		jestConfig: TestRunnerConfig,
+		testController: vscode.TestController,
+		private readonly lcovPath = 'lcov.info',
+	) {
+		super(jestConfig, testController);
+	}
+
 	build(
 		allFiles: string[],
 		testsByFile: Map<string, vscode.TestItem[]>,
@@ -197,7 +207,7 @@ class NodeTestStrategy
 
 		if (collectCoverage) {
 			args.push('--test-reporter', 'lcov');
-			args.push('--test-reporter-destination', 'lcov.info');
+			args.push('--test-reporter-destination', quote(this.lcovPath));
 			args.push('--experimental-test-coverage');
 		}
 
@@ -330,7 +340,6 @@ class VitestStrategy extends JestLikeStrategy implements TestArgumentStrategy {
 
 			const extraArgs = [
 				...additionalArgs,
-				'--reporter=json',
 				'--reporter=default',
 				`--reporter=${reporters.vitest}`,
 			];
@@ -353,7 +362,6 @@ class VitestStrategy extends JestLikeStrategy implements TestArgumentStrategy {
 		const args = [
 			'run',
 			...normalizedFiles,
-			'--reporter=json',
 			'--reporter=default',
 			`--reporter=${reporters.vitest}`,
 		];
@@ -472,56 +480,21 @@ class PlaywrightStrategy
 		additionalArgs: string[],
 		_collectCoverage: boolean,
 	): string[] {
-		const partialRunTests = this.getPartialRunTests(allFiles, testsByFile);
-		if (partialRunTests) {
-			const testNamePattern = this.getTestNamePattern(partialRunTests);
-			return this.jestConfig.buildPlaywrightArgs(
-				allFiles[0],
-				testNamePattern,
-				true,
-				additionalArgs,
-			);
-		}
-
-		const normalizedFiles = this.getNormalizedFiles(allFiles);
-		const tests = this.getTests(testsByFile);
-		let testNamePattern: string | undefined;
-		if (tests.length > 0) {
-			testNamePattern = this.getTestNamePattern(tests);
-		}
-
-		// Use buildPlaywrightArgs to get the base arguments
-		// We pass the first file as a dummy to satisfy the signature
-		const baseArgs = this.jestConfig.buildPlaywrightArgs(
-			allFiles[0] || '',
+		// Files with all of their tests selected run unfiltered, in a process of
+		// their own (see TestRunExecutor).
+		const testNamePattern = this.hasPartialSelection(allFiles, testsByFile)
+			? this.getTestNamePattern(this.getTests(testsByFile))
+			: undefined;
+		const args = this.jestConfig.buildPlaywrightArgs(
+			allFiles[0],
 			testNamePattern,
 			true,
 			additionalArgs,
 		);
 
 		// Replace that file by all files
-		const quotedFiles = normalizedFiles.map((f) => quote(f));
-		baseArgs.splice(baseArgs.lastIndexOf(quotedFiles[0]), 1, ...quotedFiles);
-		return baseArgs;
+		const quotedFiles = this.getNormalizedFiles(allFiles).map(quote);
+		args.splice(args.lastIndexOf(quotedFiles[0]), 1, ...quotedFiles);
+		return args;
 	}
-}
-
-/**
- * Fast mode reports a single test by the exit code of its run, so it is only
- * used for Playwright: its batched run has no per-test results to match, and
- * it fails when the name filter matches no test. Jest, Vitest and node:test
- * exit with 0 then, so a test whose runtime name differs from the parsed one
- * would be reported as passed although it never ran.
- */
-export function canUseFastMode(
-	framework: TestFrameworkName,
-	testsByFile: Map<string, vscode.TestItem[]>,
-	collectCoverage: boolean,
-): boolean {
-	if (framework !== 'playwright' || collectCoverage) return false;
-
-	const files = Array.from(testsByFile.keys());
-	if (files.length !== 1) return false;
-
-	return testsByFile.get(files[0])?.length === 1;
 }

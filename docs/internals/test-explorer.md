@@ -24,13 +24,22 @@ flowchart TB
 
 | Profile | Kind | Handler | Default |
 |---|---|---|---|
-| Run | `Run` | `TestRunExecutor.runHandler` | yes |
+| Run | `Run` | `TestRunExecutor.runHandler`; for a continuous run `ContinuousRuns.start` | yes |
 | Debug | `Debug` | `DebugHandler.debugHandler` | yes |
 | Coverage | `Coverage` | `TestRunExecutor.coverageHandler`, with `loadDetailedCoverage` for the inline details | yes |
 | Update Snapshots | `Run` | `TestRunExecutor.runHandler` with `['-u']`, translated per framework | no |
 
 Every handler first awaits `ensureTestsDiscovered()`, so a run requested before the first scan (or during a
 refresh) sees the complete tree.
+
+### Continuous runs
+
+`ContinuousRuns` (`testController/ContinuousRuns.ts`) repeats normal runs on save instead of keeping the watch
+processes of the runners alive, so results, cancellation and all frameworks work as in any other run. It listens to
+`onDidSaveTextDocument` only: a file watcher would also see what tests and builds write and loop. Saves are
+collected for 300 ms, which also lets `TestFileWatcher` parse the file first, and all runs go through one queue.
+Parsing replaces the test items, so a request is remembered by item ids, and tests that moved to another line are
+found by the id without its line.
 
 ## Discovery
 

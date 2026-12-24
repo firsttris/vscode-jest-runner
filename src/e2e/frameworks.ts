@@ -29,11 +29,6 @@ export interface FrameworkFixture {
 	testFile: string;
 	/** Name pattern of "adds numbers", unless it is in a describe block. */
 	testNamePattern?: string;
-	/**
-	 * Why a whole file with a failing test is not reported per test yet. The
-	 * check then has to fail, so it demands its removal once that is fixed.
-	 */
-	wholeFileGap?: string;
 	/** Program that must be on the PATH, for runtimes npm does not install. */
 	runtime?: string;
 	/** Output of a terminal run in which only the selected test ran. */
@@ -66,7 +61,6 @@ export const describeFramework = ({
 	files,
 	testFile: testFileName,
 	testNamePattern = 'math adds numbers',
-	wholeFileGap,
 	runtime,
 	onePassed,
 }: FrameworkFixture) => {
@@ -100,23 +94,19 @@ export const describeFramework = ({
 		);
 	});
 
-	const itWholeFile = wholeFileGap ? it.failing : it;
-	itWholeFile(
-		`reports each test of a whole file${wholeFileGap ? ` (known gap: ${wholeFileGap})` : ''}`,
-		async () => {
-			const controller = new TestController('e2e', 'e2e');
-			const outcome = await runTests(controller, [discover(controller, file)]);
+	it('reports each test of a whole file', async () => {
+		const controller = new TestController('e2e', 'e2e');
+		const outcome = await runTests(controller, [discover(controller, file)]);
 
-			withLogs(() => {
-				expect(outcome).toMatchObject({
-					passed: ['adds numbers', 'stands alone'],
-					failed: ['fails'],
-					skipped: [],
-					errored: [],
-				});
+		withLogs(() => {
+			expect(outcome).toMatchObject({
+				passed: ['adds numbers', 'stands alone'],
+				failed: ['fails'],
+				skipped: [],
+				errored: [],
 			});
-		},
-	);
+		});
+	});
 
 	it.each([
 		['passed', 'adds numbers'],

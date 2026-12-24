@@ -43,6 +43,8 @@ describe('JestTestController - constructor and dispose', () => {
 				vscode.TestRunProfileKind.Run,
 				expect.any(Function),
 				true,
+				undefined,
+				true, // supports continuous runs
 			);
 
 			expect(mockTestController.createRunProfile).toHaveBeenCalledWith(
