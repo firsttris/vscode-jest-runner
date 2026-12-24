@@ -26,7 +26,7 @@ flowchart TB
 | Run | `Run` | `TestRunExecutor.runHandler` | yes |
 | Debug | `Debug` | `DebugHandler.debugHandler` | yes |
 | Coverage | `Coverage` | `TestRunExecutor.coverageHandler`, with `loadDetailedCoverage` for the inline details | yes |
-| Update Snapshots | `Run` | `TestRunExecutor.runHandler` with `['-u']` | no |
+| Update Snapshots | `Run` | `TestRunExecutor.runHandler` with `['-u']`, translated per framework | no |
 
 Every handler first awaits `ensureTestsDiscovered()`, so a run requested before the first scan (or during a
 refresh) sees the complete tree.

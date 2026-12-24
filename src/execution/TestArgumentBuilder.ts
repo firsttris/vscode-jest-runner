@@ -1,6 +1,11 @@
 import { pathToFileURL } from 'node:url';
 import type * as vscode from 'vscode';
-import { buildTestNameFilter, toDenoRegexFilter } from '../frameworkAdapters';
+import {
+	buildTestNameFilter,
+	splitScriptArgs,
+	toDenoRegexFilter,
+} from '../frameworkAdapters';
+import { translateActionOptions } from '../frameworks';
 import { getReporterPaths } from '../reporters/reporterPaths';
 import type { TestFrameworkName } from '../testDetection/frameworkDefinitions';
 import type { TestRunnerConfig } from '../testRunnerConfig';
@@ -46,7 +51,12 @@ export function buildTestArgs(
 		throw new Error(`Unsupported framework: ${framework}`);
 	}
 
-	return strategy.build(allFiles, testsByFile, additionalArgs, collectCoverage);
+	return strategy.build(
+		allFiles,
+		testsByFile,
+		translateActionOptions(framework, additionalArgs),
+		collectCoverage,
+	);
 }
 
 abstract class BaseStrategy {
@@ -256,6 +266,7 @@ class DenoTestStrategy
 		additionalArgs: string[],
 		collectCoverage: boolean,
 	): string[] {
+		const { options, scriptArgs } = splitScriptArgs(additionalArgs);
 		const args = ['test', '--allow-all'];
 		const tests = this.getTests(testsByFile);
 		const testName = this.getTestNamePattern(tests);
@@ -271,15 +282,13 @@ class DenoTestStrategy
 			args.push('--coverage=coverage');
 		}
 
-		args.push(
-			...appendUniqueArgs(additionalArgs, this.jestConfig.denoRunOptions),
-		);
+		args.push(...appendUniqueArgs(options, this.jestConfig.denoRunOptions));
 
 		if (allFiles.length > 0) {
 			args.push(...this.getNormalizedFiles(allFiles));
 		}
 
-		return args;
+		return [...args, ...scriptArgs];
 	}
 }
 
@@ -468,12 +477,9 @@ class PlaywrightStrategy
 			additionalArgs,
 		);
 
-		// Remove the file path from the end
-		baseArgs.pop();
-
-		// Add all files
-		baseArgs.push(...normalizedFiles.map((f) => quote(f)));
-
+		// Replace that file by all files
+		const quotedFiles = normalizedFiles.map((f) => quote(f));
+		baseArgs.splice(baseArgs.lastIndexOf(quotedFiles[0]), 1, ...quotedFiles);
 		return baseArgs;
 	}
 }

@@ -260,9 +260,7 @@ const getJestDebugConfig = (
 	filePath?: string,
 	testName?: string,
 ): vscode.DebugConfiguration => {
-	const baseDebugEnv: Record<string, string> = config.enableESM
-		? { NODE_OPTIONS: '--experimental-vm-modules' }
-		: {};
+	const baseDebugEnv = config.getEnvironmentForRun('jest');
 	const commandState = getProgramCommandState(
 		resolveCommand(config, Settings.getJestCommand(), filePath),
 	);

@@ -99,7 +99,7 @@ file and name filter to your `runtimeArgs`.
 
 | Setting | Type | Default | Description |
 |---|---|---|---|
-| `jestrunner.enableESM` | boolean | `false` | Add `NODE_OPTIONS=--experimental-vm-modules` to Jest runs and debug sessions for ESM projects. |
+| `jestrunner.enableESM` | boolean | `false` | Add `--experimental-vm-modules` to the `NODE_OPTIONS` of Jest runs and debug sessions for ESM projects. |
 
 ## Where to put settings
 

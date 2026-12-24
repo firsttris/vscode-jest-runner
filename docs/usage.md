@@ -13,7 +13,7 @@ Above every `describe`, `it` and `test` in a test file, Jest Runner shows inline
 | `debug` | Debug | The same, as a VS Code debug session |
 | `watch` | Run --watch | The test with `--watch`, so it re-runs on every save |
 | `coverage` | Run --coverage | The test with `--coverage` |
-| `current-test-coverage` | Run --collectCoverageFrom (target file/dir) | The test with coverage limited to the file under test: `foo.test.ts` collects from `**/foo.ts`, or from the folder when no such file exists |
+| `current-test-coverage` | Run --collectCoverageFrom (target file/dir) | The test with coverage limited to the file under test: `foo.test.ts` collects from `**/foo.ts`, or from the folder when no such file exists. Vitest and Rstest get `--coverage.include`, Node.js `--test-coverage-include` (22.5 or newer) |
 
 ```json title="settings.json"
 "jestrunner.codeLens": ["run", "debug", "watch", "coverage"]
@@ -55,7 +55,7 @@ Profiles in the view:
 | **Run** | Runs the selected tests in the background and reports pass, fail, skip and duration per test |
 | **Debug** | Starts a debug session for the first selected test (or file) |
 | **Coverage** | Runs with coverage and feeds the result into the VS Code coverage view and the editor gutter |
-| **Update Snapshots** | Runs with `-u` |
+| **Update Snapshots** | Runs with `-u`, or the framework's equivalent (see [Snapshots](#snapshots)) |
 
 The tree is kept up to date: saving a test file re-parses it, creating or deleting a file adds or removes it,
 and a change to any `jest.config.*`, `vitest.config.*`, `playwright.config.*`, `rstest.config.*`, `deno.json`
@@ -110,12 +110,27 @@ for example:
 
 **Run --watch** (CodeLens) or **Run Jest --watch** (command) passes `--watch` to Jest or Vitest, and the
 terminal stays open re-running the test on each save. For Vitest the `run` sub-command is left out so that
-Vitest's own watch mode takes over. Other frameworks receive `--watch` verbatim.
+Vitest's own watch mode takes over. Rstest, Bun, Deno and Node.js get `--watch` as well. Playwright has no watch
+mode on the command line: its CodeLens is left out, and the command shows a message instead of running.
 
 ## Snapshots
 
 **Run Jest and update Snapshots** adds `-u` to the run of the test at the cursor; the **Update Snapshots**
-profile of the Test Explorer does the same for any selection.
+profile of the Test Explorer does the same for any selection. Node.js gets `--test-update-snapshots` (Node.js
+22.3 or newer), Deno `-- --update`, which `assertSnapshot` of `@std/testing/snapshot` reads. Snapshots of Deno's
+built-in `t.assertSnapshot()` need `deno test -u` in a terminal.
+
+## What each framework supports
+
+| Action | Jest | Vitest | Rstest | Node.js | Bun | Deno | Playwright |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| Watch | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — |
+| Update snapshots | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Coverage | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — |
+| Coverage of the file under test | ✅ | ✅ | ✅ | ✅ | — | — | — |
+
+A CodeLens for an unsupported action is left out; a command shows a message instead of starting the runner with
+an option it rejects. Your own `*RunOptions` are always passed on as they are.
 
 ## Coverage
 

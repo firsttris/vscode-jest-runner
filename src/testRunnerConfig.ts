@@ -23,6 +23,8 @@ const PROJECT_DIRECTORY_FRAMEWORKS: ReadonlySet<TestFrameworkName> = new Set([
 	'rstest',
 ]);
 
+const VM_MODULES_FLAG = '--experimental-vm-modules';
+
 export class TestRunnerConfig {
 	public getJestCommand(filePath?: string): string {
 		return this.resolveNodeCommand(
@@ -149,20 +151,23 @@ export class TestRunnerConfig {
 	}
 
 	/**
-	 * Environment for a run of `framework`: enableESM sets the NODE_OPTIONS
-	 * Jest needs for ES modules. Vitest and node:test support them natively.
+	 * Environment for a run of `framework`: enableESM adds the flag Jest needs
+	 * for ES modules to the NODE_OPTIONS that are already set.
 	 */
 	public getEnvironmentForRun(
 		framework: TestFrameworkName | undefined,
 	): Record<string, string> | undefined {
-		if (
-			!this.enableESM ||
-			framework === 'vitest' ||
-			framework === 'node-test'
-		) {
+		if (!this.enableESM || !getFramework(framework).needsVmModulesForESM) {
 			return undefined;
 		}
-		return { NODE_OPTIONS: '--experimental-vm-modules' };
+		const nodeOptions = (process.env.NODE_OPTIONS ?? '')
+			.split(/\s+/)
+			.filter(Boolean);
+		return {
+			NODE_OPTIONS: nodeOptions.includes(VM_MODULES_FLAG)
+				? nodeOptions.join(' ')
+				: [...nodeOptions, VM_MODULES_FLAG].join(' '),
+		};
 	}
 
 	public getTestFramework(filePath?: string): TestFrameworkName | undefined {

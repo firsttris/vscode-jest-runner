@@ -60,6 +60,19 @@ export const buildTestNameFilter = (
 	}
 };
 
+/**
+ * Splits off `--` and what follows it: arguments for the test script, which
+ * have to come after the test files.
+ */
+export const splitScriptArgs = (
+	options: string[],
+): { options: string[]; scriptArgs: string[] } => {
+	const index = options.indexOf('--');
+	return index === -1
+		? { options, scriptArgs: [] }
+		: { options: options.slice(0, index), scriptArgs: options.slice(index) };
+};
+
 const isVitestWatchOption = (option: string): boolean =>
 	option === '--watch' || option === '-w' || option.startsWith('--watch=');
 
@@ -226,11 +239,12 @@ export const buildDenoArgs: BuildArgsFn = (
 	filePath,
 	testName,
 	withQuotes,
-	options,
+	allOptions,
 	_configPath,
 	runOptions,
 ) => {
 	const q = withQuotes ? quote : (s: string) => s;
+	const { options, scriptArgs } = splitScriptArgs(allOptions);
 	const args = ['test', '--allow-all'];
 
 	const resolved = prepareTestName(testName, false, true);
@@ -252,7 +266,7 @@ export const buildDenoArgs: BuildArgsFn = (
 			: null,
 	);
 
-	return [...finalArgs, q(toRunnerPath(filePath))];
+	return [...finalArgs, q(toRunnerPath(filePath)), ...scriptArgs];
 };
 
 export const buildPlaywrightArgs: BuildArgsFn = (
@@ -271,10 +285,12 @@ export const buildPlaywrightArgs: BuildArgsFn = (
 		args.push('-g', resolved);
 	}
 
-	return [
-		...appendUniqueArgs(args, options, runOptions),
-		q(toRunnerPath(filePath)),
-	];
+	const file = q(toRunnerPath(filePath));
+	const [command, ...merged] = appendUniqueArgs(args, options, runOptions);
+	// Right after `-u [mode]`, the file would be read as the mode.
+	return merged[merged.length - 1] === '-u'
+		? [command, file, ...merged]
+		: [command, ...merged, file];
 };
 
 export const buildRstestArgs: BuildArgsFn = (

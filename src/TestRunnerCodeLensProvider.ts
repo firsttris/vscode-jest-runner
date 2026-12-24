@@ -5,8 +5,10 @@ import {
 	type TextDocument,
 	workspace,
 } from 'vscode';
+import { type FrameworkAction, supportsAction } from './frameworks';
 import { parseTestFile } from './parser';
 import { testFileCache } from './testDetection/testFileCache';
+import { getTestFrameworkForFile } from './testDetection/testFileDetection';
 import type { CodeLensOption } from './util';
 import { logError } from './utils/Logger';
 import {
@@ -36,6 +38,24 @@ const CODE_LENS_CONFIG: Record<
 		command: 'extension.runJestCurrentTestCoverage',
 	},
 };
+
+/** Options that need an action not every framework supports. */
+const ACTION_OF_CODE_LENS: Partial<Record<CodeLensOption, FrameworkAction>> = {
+	watch: 'watch',
+	coverage: 'coverage',
+	'current-test-coverage': 'currentFileCoverage',
+};
+
+function getSupportedOptions(
+	options: CodeLensOption[],
+	filePath: string,
+): CodeLensOption[] {
+	const framework = getTestFrameworkForFile(filePath);
+	return options.filter((option) => {
+		const action = ACTION_OF_CODE_LENS[option];
+		return !action || supportsAction(framework, action);
+	});
+}
 
 function getCodeLensForOption(
 	range: Range,
@@ -392,12 +412,16 @@ export class TestRunnerCodeLensProvider implements CodeLensProvider {
 				[];
 
 			const processedGroups = new Set<string>();
+			const codeLensOptions = getSupportedOptions(
+				this.codeLensOptions,
+				document.fileName,
+			);
 
 			const codeLenses = parseResults.flatMap((parseResult) =>
 				getTestsBlocks(
 					parseResult,
 					parseResults,
-					this.codeLensOptions,
+					codeLensOptions,
 					undefined,
 					processedGroups,
 				),
