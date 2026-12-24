@@ -915,7 +915,7 @@ describe('testFileDetection', () => {
 				}));
 
 				configMock.get.mockImplementation((key: string) => {
-					if (key === 'disableFrameworkConfig') {
+					if (key === 'jestrunner.disableFrameworkConfig') {
 						return true;
 					}
 					return undefined;

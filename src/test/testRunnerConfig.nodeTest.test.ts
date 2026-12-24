@@ -133,7 +133,7 @@ describe('TestRunnerConfig - Node Test Runner', () => {
 				.spyOn(vscode.workspace, 'getConfiguration')
 				.mockReturnValue(new WorkspaceConfiguration({}));
 
-			expect(config.nodeTestRunOptions).toBeNull();
+			expect(config.getRunOptions('node-test', undefined)).toBeNull();
 		});
 
 		it('should return configured options', () => {
@@ -146,7 +146,7 @@ describe('TestRunnerConfig - Node Test Runner', () => {
 				}),
 			);
 
-			expect(config.nodeTestRunOptions).toEqual([
+			expect(config.getRunOptions('node-test', undefined)).toEqual([
 				'--experimental-test-coverage',
 				'--test-reporter=spec',
 			]);
@@ -159,27 +159,7 @@ describe('TestRunnerConfig - Node Test Runner', () => {
 				.spyOn(vscode.workspace, 'getConfiguration')
 				.mockReturnValue(new WorkspaceConfiguration({}));
 
-			expect(config.nodeTestDebugOptions).toEqual({});
-		});
-	});
-
-	describe('enableESM', () => {
-		it('should return false by default', () => {
-			jest
-				.spyOn(vscode.workspace, 'getConfiguration')
-				.mockReturnValue(new WorkspaceConfiguration({}));
-
-			expect(config.enableESM).toBe(false);
-		});
-
-		it('should return true when enabled', () => {
-			jest.spyOn(vscode.workspace, 'getConfiguration').mockReturnValue(
-				new WorkspaceConfiguration({
-					'jestrunner.enableESM': true,
-				}),
-			);
-
-			expect(config.enableESM).toBe(true);
+			expect(config.getDebugOptions('node-test', undefined)).toEqual({});
 		});
 	});
 
@@ -191,7 +171,7 @@ describe('TestRunnerConfig - Node Test Runner', () => {
 				}),
 			);
 
-			expect(config.getEnvironmentForRun('jest')).toBeUndefined();
+			expect(config.getEnvironmentForRun('jest', undefined)).toBeUndefined();
 		});
 
 		it('should return NODE_OPTIONS when ESM is enabled', () => {
@@ -201,7 +181,7 @@ describe('TestRunnerConfig - Node Test Runner', () => {
 				}),
 			);
 
-			const env = config.getEnvironmentForRun('jest');
+			const env = config.getEnvironmentForRun('jest', undefined);
 
 			expect(env).toEqual({ NODE_OPTIONS: '--experimental-vm-modules' });
 		});
@@ -223,7 +203,7 @@ describe('TestRunnerConfig - Node Test Runner', () => {
 				.spyOn(vscode.workspace, 'getConfiguration')
 				.mockReturnValue(new WorkspaceConfiguration({}));
 
-			expect(config.runOptions).toBeNull();
+			expect(config.getRunOptions('jest', undefined)).toBeNull();
 		});
 
 		it('should return array when runOptions is valid array', () => {
@@ -233,17 +213,20 @@ describe('TestRunnerConfig - Node Test Runner', () => {
 				}),
 			);
 
-			expect(config.runOptions).toEqual(['--verbose', '--bail']);
+			expect(config.getRunOptions('jest', undefined)).toEqual([
+				'--verbose',
+				'--bail',
+			]);
 		});
 	});
 
-	describe('codeLensOptions', () => {
+	describe('getCodeLensOptions', () => {
 		it('should return empty array when not configured', () => {
 			jest
 				.spyOn(vscode.workspace, 'getConfiguration')
 				.mockReturnValue(new WorkspaceConfiguration({}));
 
-			expect(config.codeLensOptions).toEqual([]);
+			expect(config.getCodeLensOptions('/workspace/a.test.ts')).toEqual([]);
 		});
 	});
 

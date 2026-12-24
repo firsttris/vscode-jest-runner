@@ -26,7 +26,7 @@ describe('TestRunner', () => {
 			},
 			getCwd: () => '/workspace',
 			getTestRunCwd: () => '/workspace',
-			get changeDirectoryToWorkspaceRoot() {
+			changesDirectory() {
 				return false;
 			},
 			get preserveEditorFocus() {
@@ -91,10 +91,10 @@ describe('TestRunner', () => {
 						: ['--no-install', 'jest', '--runInBand'],
 				}),
 			),
-			get runOptions() {
+			getRunOptions() {
 				return null;
 			},
-			get debugOptions() {
+			getDebugOptions() {
 				return {};
 			},
 			get isRunInExternalNativeTerminal() {
@@ -481,7 +481,7 @@ describe('TestRunner', () => {
 		it('should change directory when option is enabled', async () => {
 			mockConfig = {
 				...mockConfig,
-				get changeDirectoryToWorkspaceRoot() {
+				changesDirectory() {
 					return true;
 				},
 				getTestRunCwd: jest.fn().mockReturnValue('/different/path'),
@@ -508,7 +508,7 @@ describe('TestRunner', () => {
 		it('should not change directory when option is disabled', async () => {
 			mockConfig = {
 				...mockConfig,
-				get changeDirectoryToWorkspaceRoot() {
+				changesDirectory() {
 					return false;
 				},
 			} as any;

@@ -288,12 +288,12 @@ export class TestRunner {
 		filePath: string,
 	): Promise<void> {
 		const framework = this.config.getTestFramework(filePath);
-		const env = this.config.getEnvironmentForRun(framework);
+		const env = this.config.getEnvironmentForRun(framework, filePath);
 		this.previousCommand = command;
 		this.previousFramework = framework;
 		this.previousEnv = env;
 
-		const cwd = this.config.changeDirectoryToWorkspaceRoot
+		const cwd = this.config.changesDirectory(filePath)
 			? this.config.getTestRunCwd(filePath)
 			: undefined;
 		this.previousCwd = cwd;

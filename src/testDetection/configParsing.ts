@@ -62,10 +62,9 @@ export function resolveAndValidateCustomConfig(
 	configKey: string,
 	filePath: string,
 ): string | undefined {
-	const customConfigPath = vscode.workspace.getConfiguration().get(configKey) as
-		| string
-		| Record<string, string>
-		| undefined;
+	const customConfigPath = vscode.workspace
+		.getConfiguration(undefined, vscode.Uri.file(filePath))
+		.get(configKey) as string | Record<string, string> | undefined;
 
 	const resolvedConfigPath = resolveConfigPathOrMapping(
 		customConfigPath,
@@ -84,7 +83,8 @@ export function resolveAndValidateCustomConfig(
 	return fullConfigPath;
 }
 
-export function getDefaultTestPatterns(): string[] {
-	const patterns = Settings.getDefaultTestPatterns();
+/** The fallback patterns set for the workspace folder of `path`. */
+export function getDefaultTestPatterns(path: string): string[] {
+	const patterns = Settings.getDefaultTestPatterns(path);
 	return patterns && patterns.length > 0 ? patterns : DEFAULT_TEST_PATTERNS;
 }

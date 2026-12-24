@@ -122,7 +122,7 @@ Not a parser but the lookup helpers used by detection:
 - `resolveAndValidateCustomConfig(settingKey, file)`: resolves `jestrunner.configPath`,
   `jestrunner.vitestConfigPath` or `jestrunner.playwrightConfigPath` (string or glob mapping) for a file
   against its workspace folder and returns it only if the file exists.
-- `getDefaultTestPatterns()`: `jestrunner.defaultTestPatterns` or the built-in defaults.
+- `getDefaultTestPatterns(path)`: the `jestrunner.defaultTestPatterns` of the workspace folder of `path`, or the built-in defaults.
 
 ## Examples of what resolves
 

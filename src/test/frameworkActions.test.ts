@@ -209,7 +209,7 @@ describe('CodeLens', () => {
 				],
 			},
 		} as any);
-		const lenses = await new TestRunnerCodeLensProvider([
+		const lenses = await new TestRunnerCodeLensProvider(() => [
 			'run',
 			'debug',
 			'watch',
@@ -242,7 +242,8 @@ describe('enableESM', () => {
 	});
 
 	const nodeOptions = (framework?: TestFrameworkName) =>
-		new TestRunnerConfig().getEnvironmentForRun(framework)?.NODE_OPTIONS;
+		new TestRunnerConfig().getEnvironmentForRun(framework, undefined)
+			?.NODE_OPTIONS;
 
 	it('keeps the NODE_OPTIONS that are already set', () => {
 		process.env.NODE_OPTIONS = '--max-old-space-size=8192';

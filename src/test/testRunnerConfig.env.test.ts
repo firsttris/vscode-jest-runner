@@ -39,7 +39,7 @@ describe('TestRunnerConfig', () => {
 				}),
 			);
 
-			const env = jestRunnerConfig.getEnvironmentForRun('jest');
+			const env = jestRunnerConfig.getEnvironmentForRun('jest', undefined);
 			expect(env).toBeUndefined();
 		});
 
@@ -50,7 +50,7 @@ describe('TestRunnerConfig', () => {
 				}),
 			);
 
-			const env = jestRunnerConfig.getEnvironmentForRun('jest');
+			const env = jestRunnerConfig.getEnvironmentForRun('jest', undefined);
 			expect(env).toEqual({ NODE_OPTIONS: '--experimental-vm-modules' });
 		});
 
@@ -64,7 +64,7 @@ describe('TestRunnerConfig', () => {
 				);
 
 				expect(
-					jestRunnerConfig.getEnvironmentForRun(framework),
+					jestRunnerConfig.getEnvironmentForRun(framework, undefined),
 				).toBeUndefined();
 			},
 		);

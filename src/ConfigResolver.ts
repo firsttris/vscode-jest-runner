@@ -24,7 +24,7 @@ export function resolveConfigPath(
 	framework?: TestFrameworkName,
 ): string {
 	const configPathOrMapping = vscode.workspace
-		.getConfiguration()
+		.getConfiguration(undefined, vscode.Uri.file(targetPath))
 		.get<string | Record<string, string>>(configKey);
 
 	const configPath = resolveConfigPathOrMapping(

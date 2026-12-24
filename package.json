@@ -53,7 +53,6 @@
               },
               {
                 "type": "object",
-                "scope": "resource",
                 "description": "A mapping of file globs to jest config paths. Useful when you need to run different jest configurations based on the file naming convention.",
                 "patternProperties": {
                   ".*": {
@@ -65,7 +64,7 @@
               }
             ],
             "default": "",
-            "scope": "window"
+            "scope": "resource"
           },
           "jestrunner.defaultTestPatterns": {
             "type": "array",
@@ -77,31 +76,31 @@
               "**/__tests__/**/*.?(c|m)[jt]s?(x)"
             ],
             "description": "Fallback patterns used when no 'testMatch'/'testRegex' (Jest) or 'include' (Vitest) configuration is found.",
-            "scope": "window"
+            "scope": "resource"
           },
           "jestrunner.useNearestConfig": {
             "type": "boolean",
             "default": false,
             "description": "If jestrunner.configPath is set and this is true, the nearest matching jest config in the path hierarchy will be used instead of the root path.",
-            "scope": "window"
+            "scope": "resource"
           },
           "jestrunner.playwrightConfigPath": {
             "type": "string",
             "default": "",
             "description": "Absolute or relative path to the Playwright config file.",
-            "scope": "window"
+            "scope": "resource"
           },
           "jestrunner.disablePlaywright": {
             "type": "boolean",
             "default": false,
             "description": "Disable the Playwright test runner integration.",
-            "scope": "window"
+            "scope": "resource"
           },
           "jestrunner.playwrightCommand": {
             "type": "string",
             "default": "",
             "description": "Define an alternative Playwright command",
-            "scope": "window"
+            "scope": "resource"
           },
           "jestrunner.playwrightRunOptions": {
             "type": "array",
@@ -111,25 +110,25 @@
               "description": "CLI Option e.g. --headed"
             },
             "description": "Add CLI Options to the Playwright Command",
-            "scope": "window"
+            "scope": "resource"
           },
           "jestrunner.playwrightDebugOptions": {
             "type": "object",
             "default": {},
             "description": "Add or override VS Code debug configurations for Playwright. Only applies when debugging Playwright tests.",
-            "scope": "window"
+            "scope": "resource"
           },
           "jestrunner.projectPath": {
             "type": "string",
             "default": "",
             "description": "Absolute path to project directory (e.g. /home/me/project/sub-folder)",
-            "scope": "window"
+            "scope": "resource"
           },
           "jestrunner.debugOptions": {
             "type": "object",
             "default": {},
             "description": "Add or overwrite vscode debug configurations (only in debug mode) (e.g. { \"args\": [\"--no-cache\"] })",
-            "scope": "window"
+            "scope": "resource"
           },
           "jestrunner.runOptions": {
             "type": "array",
@@ -139,19 +138,19 @@
               "description": "CLI Option e.g. --coverage"
             },
             "description": "Add CLI Options to the Jest Command e.g. https://jestjs.io/docs/en/cli",
-            "scope": "window"
+            "scope": "resource"
           },
           "jestrunner.jestCommand": {
             "type": "string",
             "default": "",
             "description": "Define an alternative Jest command (e.g. for Create React App and similar abstractions)",
-            "scope": "window"
+            "scope": "resource"
           },
           "jestrunner.vitestCommand": {
             "type": "string",
             "default": "",
             "description": "Define an alternative Vitest command",
-            "scope": "window"
+            "scope": "resource"
           },
           "jestrunner.vitestConfigPath": {
             "oneOf": [
@@ -161,7 +160,6 @@
               },
               {
                 "type": "object",
-                "scope": "resource",
                 "description": "A mapping of file globs to vitest config paths. Useful when you need to run different vitest configurations based on the file naming convention.",
                 "patternProperties": {
                   ".*": {
@@ -173,7 +171,7 @@
               }
             ],
             "default": "",
-            "scope": "window"
+            "scope": "resource"
           },
           "jestrunner.vitestRunOptions": {
             "type": "array",
@@ -183,19 +181,19 @@
               "description": "CLI Option e.g. --reporter=verbose"
             },
             "description": "Add CLI Options to the Vitest Command e.g. https://vitest.dev/guide/cli.html",
-            "scope": "window"
+            "scope": "resource"
           },
           "jestrunner.vitestDebugOptions": {
             "type": "object",
             "default": {},
             "description": "Add or override VS Code debug configurations for Vitest (e.g. { \"args\": [\"--no-cache\"] }). Only applies when debugging Vitest tests.",
-            "scope": "window"
+            "scope": "resource"
           },
           "jestrunner.rstestCommand": {
             "type": "string",
             "default": "",
             "description": "Define an alternative Rstest command",
-            "scope": "window"
+            "scope": "resource"
           },
           "jestrunner.rstestRunOptions": {
             "type": "array",
@@ -205,19 +203,19 @@
               "description": "CLI Option e.g. --globals"
             },
             "description": "Add CLI Options to the Rstest command",
-            "scope": "window"
+            "scope": "resource"
           },
           "jestrunner.rstestDebugOptions": {
             "type": "object",
             "default": {},
             "description": "Add or override VS Code debug configurations for Rstest. Only applies when debugging Rstest tests.",
-            "scope": "window"
+            "scope": "resource"
           },
           "jestrunner.nodeTestCommand": {
             "type": "string",
             "default": "",
             "description": "Define an alternative Node.js test command (defaults to 'node')",
-            "scope": "window"
+            "scope": "resource"
           },
           "jestrunner.nodeTestRunOptions": {
             "type": "array",
@@ -227,13 +225,13 @@
               "description": "CLI Option e.g. --experimental-test-coverage"
             },
             "description": "Add CLI Options to the Node.js test runner command (e.g. --experimental-test-coverage)",
-            "scope": "window"
+            "scope": "resource"
           },
           "jestrunner.nodeTestDebugOptions": {
             "type": "object",
             "default": {},
             "description": "Add or override VS Code debug configurations for Node.js test runner. Only applies when debugging node:test tests.",
-            "scope": "window"
+            "scope": "resource"
           },
           "jestrunner.bunRunOptions": {
             "type": "array",
@@ -243,13 +241,13 @@
               "description": "CLI Option e.g. --silent"
             },
             "description": "Add CLI Options to the Bun test command",
-            "scope": "window"
+            "scope": "resource"
           },
           "jestrunner.bunDebugOptions": {
             "type": "object",
             "default": {},
             "description": "Add or override VS Code debug configurations for Bun. Only applies when debugging bun tests.",
-            "scope": "window"
+            "scope": "resource"
           },
           "jestrunner.denoRunOptions": {
             "type": "array",
@@ -259,25 +257,25 @@
               "description": "CLI Option e.g. --allow-net"
             },
             "description": "Add CLI Options to the Deno test command",
-            "scope": "window"
+            "scope": "resource"
           },
           "jestrunner.denoDebugOptions": {
             "type": "object",
             "default": {},
             "description": "Add or override VS Code debug configurations for Deno. Only applies when debugging deno tests.",
-            "scope": "window"
+            "scope": "resource"
           },
           "jestrunner.disableFrameworkConfig": {
             "type": "boolean",
             "default": false,
             "description": "If true, the extension will ignore any framework configuration files (e.g. jest.config.js, vitest.config.ts) and use the `jestrunner.defaultTestPatterns` instead.",
-            "scope": "window"
+            "scope": "resource"
           },
           "jestrunner.enableCodeLens": {
             "type": "boolean",
             "default": true,
             "description": "Show the inline actions (CodeLens) such as Run and Debug above tests",
-            "scope": "window"
+            "scope": "resource"
           },
           "jestrunner.enableTestExplorer": {
             "type": "boolean",
@@ -289,7 +287,7 @@
             "type": "boolean",
             "default": false,
             "description": "Manually enable ESM support. When true, adds `--experimental-vm-modules` to NODE_OPTIONS.",
-            "scope": "window"
+            "scope": "resource"
           },
           "jestrunner.codeLens": {
             "type": "array",
@@ -302,13 +300,13 @@
               "type": "string",
               "description": "Either 'run', 'debug', 'watch', 'coverage', 'current-test-coverage'"
             },
-            "scope": "window"
+            "scope": "resource"
           },
           "jestrunner.changeDirectoryToWorkspaceRoot": {
             "type": "boolean",
             "default": true,
             "description": "Changes directory before execution. The fallback order is:\n1. `jestrunner.projectPath`\n2. the nearest `package.json`\n3. `${workspaceFolder}`",
-            "scope": "window"
+            "scope": "resource"
           },
           "jestrunner.preserveEditorFocus": {
             "type": "boolean",

@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { isMatch } from 'micromatch';
 import * as vscode from 'vscode';
+import { isFrameworkConfigDisabled } from '../config/Settings';
 import { logDebug } from '../utils/Logger';
 import { getCypressSpecPattern } from './configParsers/cypressParser';
 import { getDenoConfig } from './configParsers/denoParser';
@@ -35,7 +36,7 @@ import {
 } from './patternMatching';
 
 const createDefaultResult = (configDir: string): TestPatternResult => ({
-	patterns: getDefaultTestPatterns(),
+	patterns: getDefaultTestPatterns(configDir),
 	configDir,
 	isRegex: false,
 });
@@ -110,7 +111,7 @@ const resolveJestResult = (
 			patterns:
 				result.patterns && result.patterns.length > 0
 					? result.patterns
-					: getDefaultTestPatterns(),
+					: getDefaultTestPatterns(defaultConfigDir),
 			configDir,
 			isRegex: result.isRegex ?? false,
 			roots: result.roots,
@@ -140,7 +141,7 @@ const resolveVitestResult = (
 			patterns:
 				result.patterns && result.patterns.length > 0
 					? result.patterns
-					: getDefaultTestPatterns(),
+					: getDefaultTestPatterns(defaultConfigDir),
 			configDir,
 			isRegex: false,
 			excludePatterns: result.excludePatterns,
@@ -168,7 +169,7 @@ const resolveRstestResult = (
 			patterns:
 				result.patterns && result.patterns.length > 0
 					? result.patterns
-					: getDefaultTestPatterns(),
+					: getDefaultTestPatterns(defaultConfigDir),
 			configDir,
 			isRegex: false,
 			excludePatterns: result.excludePatterns,
@@ -270,7 +271,7 @@ const findDenoConfigInDir = (dir: string): TestPatternResult[] => {
 			patterns:
 				found.config.patterns.length > 0
 					? found.config.patterns
-					: getDefaultTestPatterns(),
+					: getDefaultTestPatterns(dir),
 			configDir: dir,
 			isRegex: false,
 			excludePatterns: found.config.excludePatterns,
@@ -294,7 +295,9 @@ const findPlaywrightConfigInDir = (dir: string): TestPatternResult[] => {
 
 	return found.config.map((config) => ({
 		patterns:
-			config.patterns.length > 0 ? config.patterns : getDefaultTestPatterns(),
+			config.patterns.length > 0
+				? config.patterns
+				: getDefaultTestPatterns(dir),
 		configDir: dir,
 		isRegex: config.isRegex ?? false,
 		ignorePatterns: config.ignorePatterns,
@@ -349,10 +352,7 @@ function getTestFilePatternsForFile(filePath: string): TestPatternResult[] {
 		return [createDefaultResult(dirname(filePath))];
 	}
 
-	const disableFrameworkConfig = vscode.workspace
-		.getConfiguration('jestrunner')
-		.get<boolean>('disableFrameworkConfig');
-	if (disableFrameworkConfig) {
+	if (isFrameworkConfigDisabled(filePath)) {
 		logDebug('Framework config disabled via setting, using default patterns');
 		return [createDefaultResult(workspaceFolder.uri.fsPath)];
 	}
@@ -408,7 +408,7 @@ function getTestFilePatternsForFile(filePath: string): TestPatternResult[] {
 				patterns:
 					config.patterns.length > 0
 						? config.patterns
-						: getDefaultTestPatterns(),
+						: getDefaultTestPatterns(rootPath),
 				configDir: rootPath,
 				isRegex: config.isRegex ?? false,
 				ignorePatterns: config.ignorePatterns,

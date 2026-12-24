@@ -55,7 +55,7 @@ once.
 | `testDetection/configParsers/cypressParser.ts` | `specPattern`, to exclude Cypress specs | `getCypressSpecPattern` | `testFileDetection.ts` |
 | `ConfigResolver.ts` | `jestrunner.configPath` / `vitestConfigPath` resolution incl. glob mappings and nearest-config search; cached per directory | `resolveConfigPath`, `findConfigPath` | `testRunnerConfig.ts` |
 | `cache/CacheManager.ts` | Directory-framework, file-framework and config-path caches with targeted invalidation | `cacheManager`, `CacheManager` | detection, `ConfigResolver.ts`, `TestController.ts`, `TestFileWatcher` |
-| `config/Settings.ts` | Typed getters for every `jestrunner.*` setting, with array validation | `getJestCommand`, `getVitestRunOptions`, ... | `frameworks.ts`, `testRunnerConfig.ts`, `DebugConfigurationProvider.ts`, `TestConfigWatcher`, `configParsing.ts`, `testDiscovery.ts`, `frameworkDetection.ts` |
+| `config/Settings.ts` | Typed getters for every `jestrunner.*` setting, read for a file or folder so each workspace folder can have its own, with array validation | `getJestCommand`, `getVitestRunOptions`, ... | `frameworks.ts`, `testRunnerConfig.ts`, `DebugConfigurationProvider.ts`, `TestConfigWatcher`, `configParsing.ts`, `testDiscovery.ts`, `frameworkDetection.ts` |
 
 ## Parsing test files and runner output
 

@@ -106,8 +106,18 @@ file and name filter to your `runtimeArgs`.
 - **User settings** for personal preferences such as `enableTestExplorer`, `codeLens` or `preserveEditorFocus`.
 - **Workspace settings** (`.vscode/settings.json`) for project facts such as `jestCommand`, `configPath` or
   `projectPath`, so every contributor gets them.
-- In a **multi-root workspace** the settings are read per workspace; `scope: window` settings apply to the
-  whole window.
+- **Folder settings** (`<folder>/.vscode/settings.json` in a **multi-root workspace**) for what differs between
+  the folders. The settings of the folder that holds the test file apply, in the terminal, the Test Explorer,
+  when debugging and for the CodeLens actions. A file outside every folder uses the workspace and user settings.
+  Only `enableTestExplorer`, `preserveEditorFocus`, `enableDebugLogs` and `maxBufferSize` apply to the whole
+  window and are ignored in a folder.
+
+```json title="packages/legacy/.vscode/settings.json"
+{
+  "jestrunner.jestCommand": "npm test --",
+  "jestrunner.projectPath": "app"
+}
+```
 
 A change to any `jestrunner.*` setting takes effect without reloading the window: it clears the detection caches,
 updates the CodeLens actions and, with the Test Explorer enabled, re-discovers the tests.

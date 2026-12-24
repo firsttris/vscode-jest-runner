@@ -67,7 +67,7 @@ describe('TestArgumentBuilder', () => {
 			buildVitestArgs: jest.fn(),
 			buildJestArgs: jest.fn(),
 			buildRstestArgs: jest.fn(),
-			rstestRunOptions: [],
+			getRunOptions: () => [],
 		} as any;
 		mockController = {
 			items: {

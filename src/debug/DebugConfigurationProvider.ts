@@ -30,7 +30,7 @@ export const getDebugConfiguration = (
 
 	// The debug options are spread into the base config, but the args built
 	// for the test file replace theirs, so they are appended here.
-	const userArgs = getFramework(framework).getDebugOptions().args;
+	const userArgs = getFramework(framework).getDebugOptions(filePath).args;
 	return Array.isArray(userArgs) && userArgs.length > 0
 		? { ...debugConfig, args: [...(debugConfig.args ?? []), ...userArgs] }
 		: debugConfig;
@@ -49,14 +49,17 @@ const getBunDebugConfig = (
 				resolveTestNameStringInterpolation(testName),
 			]
 		: ['test', '--inspect-wait'];
-	const runtimeArgs = appendUniqueArgs(withTestName, config.bunRunOptions);
+	const runtimeArgs = appendUniqueArgs(
+		withTestName,
+		config.getRunOptions('bun', filePath),
+	);
 
 	const debugConfig: vscode.DebugConfiguration = {
 		...createDebugConfigBase(
 			config,
 			'Debug Bun Tests',
 			'bun',
-			config.bunDebugOptions,
+			config.getDebugOptions('bun', filePath),
 			filePath,
 		),
 		args: [],
@@ -81,7 +84,10 @@ const getDenoDebugConfig = (
 				resolveTestNameStringInterpolation(testName),
 			]
 		: ['test', '--inspect-brk', '--allow-all'];
-	const withRunOptions = appendUniqueArgs(withTestName, config.denoRunOptions);
+	const withRunOptions = appendUniqueArgs(
+		withTestName,
+		config.getRunOptions('deno', filePath),
+	);
 	const runtimeArgs = filePath ? [...withRunOptions, filePath] : withRunOptions;
 
 	const debugConfig: vscode.DebugConfiguration = {
@@ -89,7 +95,7 @@ const getDenoDebugConfig = (
 			config,
 			'Debug Deno Tests',
 			'node',
-			config.denoDebugOptions,
+			config.getDebugOptions('deno', filePath),
 			filePath,
 		),
 		port: 9229,
@@ -109,7 +115,7 @@ const getNodeTestDebugConfig = (
 ): vscode.DebugConfiguration => {
 	const customCommand = resolveCommand(
 		config,
-		Settings.getNodeTestCommand(),
+		Settings.getNodeTestCommand(filePath),
 		filePath,
 	);
 	const commandState = getProgramCommandState(customCommand);
@@ -128,16 +134,19 @@ const getNodeTestDebugConfig = (
 		: baseRuntimeArgs;
 	const runtimeArgs = appendUniqueArgs(
 		runtimeArgsWithTestName,
-		config.nodeTestRunOptions,
+		config.getRunOptions('node-test', filePath),
 	);
-	const debugEnv = mergeEnv(commandState.env, config.nodeTestDebugOptions.env);
+	const debugEnv = mergeEnv(
+		commandState.env,
+		config.getDebugOptions('node-test', filePath).env,
+	);
 
 	return {
 		...createDebugConfigBase(
 			config,
 			'Debug Node.js Tests',
 			'node',
-			config.nodeTestDebugOptions,
+			config.getDebugOptions('node-test', filePath),
 			filePath,
 		),
 		args: [],
@@ -154,7 +163,7 @@ const getRstestDebugConfig = (
 	testName?: string,
 ): vscode.DebugConfiguration => {
 	const commandState = getProgramCommandState(
-		resolveCommand(config, Settings.getRstestCommand(), filePath),
+		resolveCommand(config, Settings.getRstestCommand(filePath), filePath),
 	);
 	const debugArgsWithFile = withFileArgs(commandState.args, filePath, (path) =>
 		config.buildRstestArgs(path, testName, false),
@@ -166,14 +175,17 @@ const getRstestDebugConfig = (
 		debugArgsWithFile,
 		'Could not resolve rstest binary path, falling back to npx',
 	);
-	const debugEnv = mergeEnv(commandState.env, config.rstestDebugOptions.env);
+	const debugEnv = mergeEnv(
+		commandState.env,
+		config.getDebugOptions('rstest', filePath).env,
+	);
 
 	return {
 		...createDebugConfigBase(
 			config,
 			'Debug Rstest Tests',
 			'node',
-			config.rstestDebugOptions,
+			config.getDebugOptions('rstest', filePath),
 			filePath,
 		),
 		...executableState,
@@ -187,7 +199,7 @@ const getVitestDebugConfig = (
 	testName?: string,
 ): vscode.DebugConfiguration => {
 	const commandState = getProgramCommandState(
-		resolveCommand(config, Settings.getVitestCommand(), filePath),
+		resolveCommand(config, Settings.getVitestCommand(filePath), filePath),
 	);
 	const debugArgsWithFile = withFileArgs(commandState.args, filePath, (path) =>
 		config.buildVitestArgs(path, testName, false),
@@ -199,14 +211,17 @@ const getVitestDebugConfig = (
 		debugArgsWithFile,
 		'Could not resolve vitest binary path, falling back to npx',
 	);
-	const mergedEnv = mergeEnv(commandState.env, config.vitestDebugOptions.env);
+	const mergedEnv = mergeEnv(
+		commandState.env,
+		config.getDebugOptions('vitest', filePath).env,
+	);
 
 	return {
 		...createDebugConfigBase(
 			config,
 			'Debug Vitest Tests',
 			'node',
-			config.vitestDebugOptions,
+			config.getDebugOptions('vitest', filePath),
 			filePath,
 		),
 		...executableState,
@@ -220,7 +235,7 @@ const getPlaywrightDebugConfig = (
 	testName?: string,
 ): vscode.DebugConfiguration => {
 	const commandState = getProgramCommandState(
-		resolveCommand(config, Settings.getPlaywrightCommand(), filePath),
+		resolveCommand(config, Settings.getPlaywrightCommand(filePath), filePath),
 	);
 	const debugArgsWithFile = withFileArgs(commandState.args, filePath, (path) =>
 		config.buildPlaywrightArgs(path, testName, false),
@@ -239,7 +254,7 @@ const getPlaywrightDebugConfig = (
 	);
 	const debugEnv = mergeEnv(
 		commandState.env,
-		config.playwrightDebugOptions.env,
+		config.getDebugOptions('playwright', filePath).env,
 	);
 
 	return {
@@ -247,7 +262,7 @@ const getPlaywrightDebugConfig = (
 			config,
 			'Debug Playwright Tests',
 			'node',
-			config.playwrightDebugOptions,
+			config.getDebugOptions('playwright', filePath),
 			filePath,
 		),
 		...executableState,
@@ -260,34 +275,29 @@ const getJestDebugConfig = (
 	filePath?: string,
 	testName?: string,
 ): vscode.DebugConfiguration => {
-	const baseDebugEnv = config.getEnvironmentForRun('jest');
+	const baseDebugEnv = config.getEnvironmentForRun('jest', filePath);
 	const commandState = getProgramCommandState(
-		resolveCommand(config, Settings.getJestCommand(), filePath),
+		resolveCommand(config, Settings.getJestCommand(filePath), filePath),
 	);
-	const debugOptionsRuntimeExecutable = config.debugOptions.runtimeExecutable;
+	const debugOptions = config.getDebugOptions('jest', filePath);
+	const debugOptionsRuntimeExecutable = debugOptions.runtimeExecutable;
 	const hasCustomRuntimeExecutable =
 		typeof debugOptionsRuntimeExecutable === 'string' &&
 		debugOptionsRuntimeExecutable.length > 0;
 
 	if (hasCustomRuntimeExecutable) {
 		const runtimeArgs = appendUniqueArgs(
-			Array.isArray(config.debugOptions.runtimeArgs)
-				? config.debugOptions.runtimeArgs
-				: [],
+			Array.isArray(debugOptions.runtimeArgs) ? debugOptions.runtimeArgs : [],
 			filePath ? config.buildJestArgs(filePath, testName, false) : [],
 		);
-		const debugEnv = mergeEnv(
-			baseDebugEnv,
-			commandState.env,
-			config.debugOptions.env,
-		);
+		const debugEnv = mergeEnv(baseDebugEnv, commandState.env, debugOptions.env);
 
 		return {
 			...createDebugConfigBase(
 				config,
 				'Debug Jest Tests',
 				'node',
-				config.debugOptions,
+				debugOptions,
 				filePath,
 			),
 			program: undefined,
@@ -310,18 +320,14 @@ const getJestDebugConfig = (
 				prependUniqueArgs(debugArgsWithFile, ['--runInBand']),
 				'Could not resolve jest binary path, falling back to npx',
 			);
-	const debugEnv = mergeEnv(
-		baseDebugEnv,
-		commandState.env,
-		config.debugOptions.env,
-	);
+	const debugEnv = mergeEnv(baseDebugEnv, commandState.env, debugOptions.env);
 
 	return {
 		...createDebugConfigBase(
 			config,
 			'Debug Jest Tests',
 			'node',
-			config.debugOptions,
+			debugOptions,
 			filePath,
 		),
 		...executableState,
@@ -360,7 +366,7 @@ const createDebugConfigBase = (
 	type,
 	// Same directory as a Test Explorer run, so Playwright and Deno find
 	// their config when debugging too.
-	cwd: config.changeDirectoryToWorkspaceRoot
+	cwd: config.changesDirectory(filePath)
 		? filePath
 			? config.getTestRunCwd(filePath)
 			: config.getCwd()

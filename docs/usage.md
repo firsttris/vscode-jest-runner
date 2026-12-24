@@ -64,7 +64,7 @@ or `bun.lock` (or to a `jestrunner.*` setting) re-discovers the whole workspace.
 
 !!! info "Several frameworks in one run"
     A run may contain Vitest files from one package and Jest files from another. Jest Runner groups the files by
-    framework, working directory and config, and starts one process per group. Partially selected files (some
+    framework, workspace folder, working directory and config, and starts one process per group. Partially selected files (some
     tests of a file) and fully selected files are run in separate processes, so a name filter never hides tests
     of a fully selected file.
 

@@ -336,9 +336,10 @@ const detectFrameworkByDependency = (
 };
 
 const withoutDisabledPlaywright = (
+	filePath: string,
 	result: FrameworkResult | undefined,
 ): FrameworkResult | undefined =>
-	result?.framework === 'playwright' && isPlaywrightDisabled()
+	result?.framework === 'playwright' && isPlaywrightDisabled(filePath)
 		? undefined
 		: result;
 
@@ -386,6 +387,7 @@ export function findTestFrameworkDirectory(
 
 	if (isDirectory(filePath)) {
 		return withoutDisabledPlaywright(
+			filePath,
 			resolveCustomConfigs(filePath, rootPath) ??
 				findFolderFramework(filePath, rootPath) ??
 				detectFrameworkByDependency(rootPath),
@@ -410,7 +412,7 @@ export function findTestFrameworkDirectory(
 
 	const isPlaywright = isPlaywrightTestFile(filePath);
 	if (isPlaywright) {
-		if (isPlaywrightDisabled()) return undefined;
+		if (isPlaywrightDisabled(filePath)) return undefined;
 		return { directory: dirname(filePath), framework: 'playwright' };
 	}
 
@@ -429,6 +431,7 @@ export function findTestFrameworkDirectory(
 	}
 
 	return withoutDisabledPlaywright(
+		filePath,
 		resolveCustomConfigs(filePath, rootPath) ??
 			findFrameworkInParentDirs(filePath, rootPath) ??
 			detectFrameworkByDependency(rootPath),

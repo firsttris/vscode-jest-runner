@@ -43,7 +43,7 @@ Test Explorer). It wraps `config/Settings.ts` and the detection modules and answ
 - **`get*ConfigPath(file)`**: the config to pass explicitly, usually empty.
 - **`buildTestArgs(file, testName, withQuotes, options)`**: dispatches to the framework's adapter with the
   config path and the framework's `*RunOptions`.
-- **`getEnvironmentForRun(framework)`**: for Jest with `jestrunner.enableESM`, the existing `NODE_OPTIONS` plus
+- **`getEnvironmentForRun(framework, file)`**: for Jest with `jestrunner.enableESM`, the existing `NODE_OPTIONS` plus
   `--experimental-vm-modules`. The other frameworks run ES modules without it.
 
 ### `frameworks.ts`: one definition per framework

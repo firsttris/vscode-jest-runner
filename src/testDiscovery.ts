@@ -237,7 +237,7 @@ export async function findTestFiles(
 	folderPath: string,
 	jestConfig: TestRunnerConfig,
 ): Promise<string[]> {
-	const configuredProjectPath = getProjectPath();
+	const configuredProjectPath = getProjectPath(folderPath);
 	const discoveryRootPath = configuredProjectPath
 		? resolve(folderPath, configuredProjectPath)
 		: folderPath;

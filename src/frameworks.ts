@@ -30,8 +30,10 @@ export interface FrameworkRunDefinition {
 	getCommand(config: TestRunnerConfig, filePath?: string): string;
 	/** Config file passed to the runner; empty when none is passed. */
 	getConfigPath(config: TestRunnerConfig, filePath: string): string;
-	getRunOptions(config: TestRunnerConfig): string[] | null;
-	getDebugOptions(): Partial<vscode.DebugConfiguration>;
+	getRunOptions(filePath: string | undefined): string[] | null;
+	getDebugOptions(
+		filePath: string | undefined,
+	): Partial<vscode.DebugConfiguration>;
 	buildArgs: BuildArgsFn;
 	/** Whether enableESM applies; the others support ES modules natively. */
 	needsVmModulesForESM?: boolean;
@@ -51,7 +53,7 @@ const frameworks: Record<TestFrameworkName, FrameworkRunDefinition> = {
 		needsVmModulesForESM: true,
 		getCommand: (config, filePath) => config.getJestCommand(filePath),
 		getConfigPath: (config, filePath) => config.getJestConfigPath(filePath),
-		getRunOptions: (config) => config.runOptions,
+		getRunOptions: Settings.getJestRunOptions,
 		getDebugOptions: Settings.getJestDebugOptions,
 		buildArgs: buildJestArgs,
 	},
@@ -65,7 +67,9 @@ const frameworks: Record<TestFrameworkName, FrameworkRunDefinition> = {
 		},
 		getCommand: (config, filePath) => config.getVitestCommand(filePath),
 		getConfigPath: (config, filePath) => config.getVitestConfigPath(filePath),
-		getRunOptions: (config) => config.vitestRunOptions,
+		getRunOptions: (filePath) =>
+			Settings.getVitestRunOptions(filePath) ??
+			Settings.getJestRunOptions(filePath),
 		getDebugOptions: Settings.getVitestDebugOptions,
 		buildArgs: buildVitestArgs,
 	},
@@ -79,7 +83,7 @@ const frameworks: Record<TestFrameworkName, FrameworkRunDefinition> = {
 		},
 		getCommand: (config, filePath) => config.getNodeTestCommand(filePath),
 		getConfigPath: noConfigPath,
-		getRunOptions: (config) => config.nodeTestRunOptions,
+		getRunOptions: Settings.getNodeTestRunOptions,
 		getDebugOptions: Settings.getNodeTestDebugOptions,
 		buildArgs: buildNodeTestArgs,
 	},
@@ -92,7 +96,7 @@ const frameworks: Record<TestFrameworkName, FrameworkRunDefinition> = {
 		},
 		getCommand: (config) => config.bunCommand,
 		getConfigPath: noConfigPath,
-		getRunOptions: (config) => config.bunRunOptions,
+		getRunOptions: Settings.getBunRunOptions,
 		getDebugOptions: Settings.getBunDebugOptions,
 		buildArgs: buildBunArgs,
 	},
@@ -106,7 +110,7 @@ const frameworks: Record<TestFrameworkName, FrameworkRunDefinition> = {
 		},
 		getCommand: (config) => config.denoCommand,
 		getConfigPath: noConfigPath,
-		getRunOptions: (config) => config.denoRunOptions,
+		getRunOptions: Settings.getDenoRunOptions,
 		getDebugOptions: Settings.getDenoDebugOptions,
 		buildArgs: buildDenoArgs,
 	},
@@ -117,7 +121,7 @@ const frameworks: Record<TestFrameworkName, FrameworkRunDefinition> = {
 		},
 		getCommand: (config, filePath) => config.getPlaywrightCommand(filePath),
 		getConfigPath: noConfigPath,
-		getRunOptions: (config) => config.playwrightRunOptions,
+		getRunOptions: Settings.getPlaywrightRunOptions,
 		getDebugOptions: Settings.getPlaywrightDebugOptions,
 		buildArgs: buildPlaywrightArgs,
 	},
@@ -131,7 +135,7 @@ const frameworks: Record<TestFrameworkName, FrameworkRunDefinition> = {
 		},
 		getCommand: (config, filePath) => config.getRstestCommand(filePath),
 		getConfigPath: (config, filePath) => config.getRstestConfigPath(filePath),
-		getRunOptions: (config) => config.rstestRunOptions,
+		getRunOptions: Settings.getRstestRunOptions,
 		getDebugOptions: Settings.getRstestDebugOptions,
 		buildArgs: buildRstestArgs,
 	},

@@ -308,7 +308,7 @@ export class TestRunExecutor {
 			true,
 			[],
 		);
-		const esmEnv = this.testRunnerConfig.getEnvironmentForRun(framework);
+		const esmEnv = this.testRunnerConfig.getEnvironmentForRun(framework, file);
 
 		logInfo(`Running fast mode: ${testCommand} ${commandArgs.join(' ')}`);
 
@@ -368,7 +368,10 @@ export class TestRunExecutor {
 			args,
 			cwd,
 		);
-		const esmEnv = this.testRunnerConfig.getEnvironmentForRun(framework);
+		const esmEnv = this.testRunnerConfig.getEnvironmentForRun(
+			framework,
+			allFiles[0],
+		);
 
 		logTestExecution(
 			framework,

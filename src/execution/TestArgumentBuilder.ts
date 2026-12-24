@@ -103,7 +103,10 @@ class BunTestStrategy extends BaseStrategy implements TestArgumentStrategy {
 		}
 
 		args.push(
-			...appendUniqueArgs(additionalArgs, this.jestConfig.bunRunOptions),
+			...appendUniqueArgs(
+				additionalArgs,
+				this.jestConfig.getRunOptions('bun', allFiles[0]),
+			),
 		);
 
 		if (allFiles.length > 0) {
@@ -204,7 +207,10 @@ class NodeTestStrategy
 
 		const filteredArgs = additionalArgs.filter((arg) => arg !== '--coverage');
 		args.push(
-			...appendUniqueArgs(filteredArgs, this.jestConfig.nodeTestRunOptions),
+			...appendUniqueArgs(
+				filteredArgs,
+				this.jestConfig.getRunOptions('node-test', allFiles[0]),
+			),
 		);
 
 		args.push(...this.getNormalizedFiles(allFiles).map(quote));
@@ -239,7 +245,7 @@ class RstestStrategy extends JestLikeStrategy implements TestArgumentStrategy {
 		const args = [
 			...normalizedFiles,
 			...extraArgs,
-			...(this.jestConfig.rstestRunOptions ?? []),
+			...(this.jestConfig.getRunOptions('rstest', allFiles[0]) ?? []),
 		];
 
 		if (configPath) {
@@ -285,7 +291,12 @@ class DenoTestStrategy
 			args.push('--coverage=coverage');
 		}
 
-		args.push(...appendUniqueArgs(options, this.jestConfig.denoRunOptions));
+		args.push(
+			...appendUniqueArgs(
+				options,
+				this.jestConfig.getRunOptions('deno', allFiles[0]),
+			),
+		);
 
 		if (allFiles.length > 0) {
 			args.push(...this.getNormalizedFiles(allFiles));
@@ -361,7 +372,10 @@ class VitestStrategy extends JestLikeStrategy implements TestArgumentStrategy {
 		}
 
 		args.push(
-			...appendUniqueArgs(additionalArgs, this.jestConfig.vitestRunOptions),
+			...appendUniqueArgs(
+				additionalArgs,
+				this.jestConfig.getRunOptions('vitest', allFiles[0]),
+			),
 		);
 
 		if (collectCoverage) {
@@ -433,7 +447,12 @@ class JestStrategy extends JestLikeStrategy implements TestArgumentStrategy {
 			args.push('-t', nameFilter);
 		}
 
-		args.push(...appendUniqueArgs(additionalArgs, this.jestConfig.runOptions));
+		args.push(
+			...appendUniqueArgs(
+				additionalArgs,
+				this.jestConfig.getRunOptions('jest', allFiles[0]),
+			),
+		);
 
 		if (collectCoverage) {
 			args.push('--coverage', '--coverageReporters=json');

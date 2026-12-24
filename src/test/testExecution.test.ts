@@ -53,7 +53,7 @@ describe('testExecution', () => {
 				buildVitestArgs: jest
 					.fn()
 					.mockReturnValue(['vitest', 'mocked', 'args']),
-				nodeTestRunOptions: null,
+				getRunOptions: () => null,
 			} as unknown as TestRunnerConfig;
 
 			jest

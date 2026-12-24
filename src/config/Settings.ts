@@ -1,139 +1,175 @@
 import * as vscode from 'vscode';
 import { type CodeLensOption, validateCodeLensOptions } from '../util';
 
-function getConfig<T>(key: string): T | undefined;
-function getConfig<T>(key: string, defaultValue: T): T;
-function getConfig<T>(key: string, defaultValue?: T): T | undefined {
-	return vscode.workspace.getConfiguration().get(key, defaultValue);
+/**
+ * The file or folder a setting is read for. Every folder of a multi-root
+ * workspace may have its own value; undefined means the active editor's file.
+ */
+type FilePath = string | undefined;
+
+function getConfig<T>(filePath: FilePath, key: string): T | undefined;
+function getConfig<T>(filePath: FilePath, key: string, defaultValue: T): T;
+function getConfig<T>(
+	filePath: FilePath,
+	key: string,
+	defaultValue?: T,
+): T | undefined {
+	const scope = filePath === undefined ? undefined : vscode.Uri.file(filePath);
+	return vscode.workspace
+		.getConfiguration(undefined, scope)
+		.get(key, defaultValue);
 }
 
 /**
  * A run options setting, or null when it is not an array (the settings
  * editor already marks values of the wrong type).
  */
-const getRunOptions = (key: string): string[] | null => {
-	const options = getConfig<unknown>(key);
+const getRunOptions = (filePath: FilePath, key: string): string[] | null => {
+	const options = getConfig<unknown>(filePath, key);
 	return Array.isArray(options) ? options : null;
 };
 
 // === Jest Settings ===
 
-export const getJestCommand = (): string | undefined =>
-	getConfig<string>('jestrunner.jestCommand');
+export const getJestCommand = (filePath: FilePath): string | undefined =>
+	getConfig<string>(filePath, 'jestrunner.jestCommand');
 
-export const getJestConfigPath = ():
-	| string
-	| Record<string, string>
-	| undefined =>
-	getConfig<string | Record<string, string>>('jestrunner.configPath');
+export const getJestConfigPath = (
+	filePath: FilePath,
+): string | Record<string, string> | undefined =>
+	getConfig<string | Record<string, string>>(filePath, 'jestrunner.configPath');
 
-export const getJestRunOptions = (): string[] | null =>
-	getRunOptions('jestrunner.runOptions');
+export const getJestRunOptions = (filePath: FilePath): string[] | null =>
+	getRunOptions(filePath, 'jestrunner.runOptions');
 
-export const getJestDebugOptions = (): Partial<vscode.DebugConfiguration> =>
-	getConfig('jestrunner.debugOptions', {});
+export const getJestDebugOptions = (
+	filePath: FilePath,
+): Partial<vscode.DebugConfiguration> =>
+	getConfig(filePath, 'jestrunner.debugOptions', {});
 
 // === Vitest Settings ===
 
-export const getVitestCommand = (): string | undefined =>
-	getConfig<string>('jestrunner.vitestCommand');
+export const getVitestCommand = (filePath: FilePath): string | undefined =>
+	getConfig<string>(filePath, 'jestrunner.vitestCommand');
 
-export const getVitestConfigPath = ():
-	| string
-	| Record<string, string>
-	| undefined =>
-	getConfig<string | Record<string, string>>('jestrunner.vitestConfigPath');
+export const getVitestConfigPath = (
+	filePath: FilePath,
+): string | Record<string, string> | undefined =>
+	getConfig<string | Record<string, string>>(
+		filePath,
+		'jestrunner.vitestConfigPath',
+	);
 
-export const getVitestRunOptions = (): string[] | null =>
-	getRunOptions('jestrunner.vitestRunOptions');
+export const getVitestRunOptions = (filePath: FilePath): string[] | null =>
+	getRunOptions(filePath, 'jestrunner.vitestRunOptions');
 
-export const getVitestDebugOptions = (): Partial<vscode.DebugConfiguration> =>
-	getConfig('jestrunner.vitestDebugOptions', {});
+export const getVitestDebugOptions = (
+	filePath: FilePath,
+): Partial<vscode.DebugConfiguration> =>
+	getConfig(filePath, 'jestrunner.vitestDebugOptions', {});
 
 // === Node Test Settings ===
 
-export const getNodeTestCommand = (): string | undefined =>
-	getConfig<string>('jestrunner.nodeTestCommand');
+export const getNodeTestCommand = (filePath: FilePath): string | undefined =>
+	getConfig<string>(filePath, 'jestrunner.nodeTestCommand');
 
-export const getNodeTestRunOptions = (): string[] | null =>
-	getRunOptions('jestrunner.nodeTestRunOptions');
+export const getNodeTestRunOptions = (filePath: FilePath): string[] | null =>
+	getRunOptions(filePath, 'jestrunner.nodeTestRunOptions');
 
-export const getNodeTestDebugOptions = (): Partial<vscode.DebugConfiguration> =>
-	getConfig('jestrunner.nodeTestDebugOptions', {});
+export const getNodeTestDebugOptions = (
+	filePath: FilePath,
+): Partial<vscode.DebugConfiguration> =>
+	getConfig(filePath, 'jestrunner.nodeTestDebugOptions', {});
 
 // === Bun Settings ===
 
-export const getBunRunOptions = (): string[] | null =>
-	getRunOptions('jestrunner.bunRunOptions');
+export const getBunRunOptions = (filePath: FilePath): string[] | null =>
+	getRunOptions(filePath, 'jestrunner.bunRunOptions');
 
-export const getBunDebugOptions = (): Partial<vscode.DebugConfiguration> =>
-	getConfig('jestrunner.bunDebugOptions', {});
+export const getBunDebugOptions = (
+	filePath: FilePath,
+): Partial<vscode.DebugConfiguration> =>
+	getConfig(filePath, 'jestrunner.bunDebugOptions', {});
 
 // === Deno Settings ===
 
-export const getDenoRunOptions = (): string[] | null =>
-	getRunOptions('jestrunner.denoRunOptions');
+export const getDenoRunOptions = (filePath: FilePath): string[] | null =>
+	getRunOptions(filePath, 'jestrunner.denoRunOptions');
 
-export const getDenoDebugOptions = (): Partial<vscode.DebugConfiguration> =>
-	getConfig('jestrunner.denoDebugOptions', {});
+export const getDenoDebugOptions = (
+	filePath: FilePath,
+): Partial<vscode.DebugConfiguration> =>
+	getConfig(filePath, 'jestrunner.denoDebugOptions', {});
 
 // === Playwright Settings ===
 
-export const getPlaywrightCommand = (): string | undefined =>
-	getConfig<string>('jestrunner.playwrightCommand');
+export const getPlaywrightCommand = (filePath: FilePath): string | undefined =>
+	getConfig<string>(filePath, 'jestrunner.playwrightCommand');
 
-export const getPlaywrightConfigPath = (): string | undefined =>
-	getConfig<string>('jestrunner.playwrightConfigPath');
+export const getPlaywrightConfigPath = (
+	filePath: FilePath,
+): string | undefined =>
+	getConfig<string>(filePath, 'jestrunner.playwrightConfigPath');
 
-export const isPlaywrightDisabled = (): boolean =>
-	getConfig<boolean>('jestrunner.disablePlaywright', false);
+export const isPlaywrightDisabled = (filePath: FilePath): boolean =>
+	getConfig<boolean>(filePath, 'jestrunner.disablePlaywright', false);
 
-export const getPlaywrightRunOptions = (): string[] | null =>
-	getRunOptions('jestrunner.playwrightRunOptions');
+export const getPlaywrightRunOptions = (filePath: FilePath): string[] | null =>
+	getRunOptions(filePath, 'jestrunner.playwrightRunOptions');
 
-export const getPlaywrightDebugOptions =
-	(): Partial<vscode.DebugConfiguration> =>
-		getConfig('jestrunner.playwrightDebugOptions', {});
+export const getPlaywrightDebugOptions = (
+	filePath: FilePath,
+): Partial<vscode.DebugConfiguration> =>
+	getConfig(filePath, 'jestrunner.playwrightDebugOptions', {});
 
 // === Rstest Settings ===
 
-export const getRstestCommand = (): string | undefined =>
-	getConfig<string>('jestrunner.rstestCommand');
+export const getRstestCommand = (filePath: FilePath): string | undefined =>
+	getConfig<string>(filePath, 'jestrunner.rstestCommand');
 
-export const getRstestRunOptions = (): string[] | null =>
-	getRunOptions('jestrunner.rstestRunOptions');
+export const getRstestRunOptions = (filePath: FilePath): string[] | null =>
+	getRunOptions(filePath, 'jestrunner.rstestRunOptions');
 
-export const getRstestDebugOptions = (): Partial<vscode.DebugConfiguration> =>
-	getConfig('jestrunner.rstestDebugOptions', {});
+export const getRstestDebugOptions = (
+	filePath: FilePath,
+): Partial<vscode.DebugConfiguration> =>
+	getConfig(filePath, 'jestrunner.rstestDebugOptions', {});
+
+// === Window Settings ===
+
+export const isPreserveEditorFocus = (): boolean =>
+	getConfig(undefined, 'jestrunner.preserveEditorFocus', false);
 
 // === General Settings ===
 
-export const getProjectPath = (): string | undefined =>
-	getConfig<string>('jestrunner.projectPath');
+export const getProjectPath = (filePath: FilePath): string | undefined =>
+	getConfig<string>(filePath, 'jestrunner.projectPath');
 
-export const isChangeDirectoryToWorkspaceRoot = (): boolean =>
-	getConfig('jestrunner.changeDirectoryToWorkspaceRoot', true);
+export const isChangeDirectoryToWorkspaceRoot = (filePath: FilePath): boolean =>
+	getConfig(filePath, 'jestrunner.changeDirectoryToWorkspaceRoot', true);
 
-export const isPreserveEditorFocus = (): boolean =>
-	getConfig('jestrunner.preserveEditorFocus', false);
+export const isUseNearestConfig = (filePath: FilePath): boolean | undefined =>
+	getConfig<boolean>(filePath, 'jestrunner.useNearestConfig');
 
-export const isUseNearestConfig = (): boolean | undefined =>
-	getConfig<boolean>('jestrunner.useNearestConfig');
-
-export const isESMEnabled = (): boolean =>
-	getConfig<boolean>('jestrunner.enableESM', false);
+export const isESMEnabled = (filePath: FilePath): boolean =>
+	getConfig<boolean>(filePath, 'jestrunner.enableESM', false);
 
 // === CodeLens Settings ===
 
-export const isCodeLensEnabled = (): boolean =>
-	getConfig('jestrunner.enableCodeLens', true);
+export const isCodeLensEnabled = (filePath: FilePath): boolean =>
+	getConfig(filePath, 'jestrunner.enableCodeLens', true);
 
-export const getCodeLensOptions = (): CodeLensOption[] => {
-	const options = getConfig('jestrunner.codeLens');
+export const getCodeLensOptions = (filePath: FilePath): CodeLensOption[] => {
+	const options = getConfig(filePath, 'jestrunner.codeLens');
 	return Array.isArray(options) ? validateCodeLensOptions(options) : [];
 };
 
 // === Test Detection Settings ===
 
-export const getDefaultTestPatterns = (): string[] | undefined =>
-	getConfig<string[]>('jestrunner.defaultTestPatterns');
+export const getDefaultTestPatterns = (
+	filePath: FilePath,
+): string[] | undefined =>
+	getConfig<string[]>(filePath, 'jestrunner.defaultTestPatterns');
+
+export const isFrameworkConfigDisabled = (filePath: FilePath): boolean =>
+	getConfig(filePath, 'jestrunner.disableFrameworkConfig', false);

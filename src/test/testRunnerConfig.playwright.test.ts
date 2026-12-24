@@ -90,7 +90,7 @@ describe('TestRunnerConfig - Playwright Runner', () => {
 				.spyOn(vscode.workspace, 'getConfiguration')
 				.mockReturnValue(new WorkspaceConfiguration({}));
 
-			expect(config.playwrightRunOptions).toBeNull();
+			expect(config.getRunOptions('playwright', undefined)).toBeNull();
 		});
 
 		it('should return configured options', () => {
@@ -100,7 +100,10 @@ describe('TestRunnerConfig - Playwright Runner', () => {
 				}),
 			);
 
-			expect(config.playwrightRunOptions).toEqual(['--headed', '--workers=2']);
+			expect(config.getRunOptions('playwright', undefined)).toEqual([
+				'--headed',
+				'--workers=2',
+			]);
 		});
 	});
 
@@ -110,7 +113,7 @@ describe('TestRunnerConfig - Playwright Runner', () => {
 				.spyOn(vscode.workspace, 'getConfiguration')
 				.mockReturnValue(new WorkspaceConfiguration({}));
 
-			expect(config.playwrightDebugOptions).toEqual({});
+			expect(config.getDebugOptions('playwright', undefined)).toEqual({});
 		});
 
 		it('should return configured debug options', () => {
@@ -122,7 +125,7 @@ describe('TestRunnerConfig - Playwright Runner', () => {
 				}),
 			);
 
-			expect(config.playwrightDebugOptions).toEqual({
+			expect(config.getDebugOptions('playwright', undefined)).toEqual({
 				env: { PWDEBUG: '1' },
 			});
 		});
