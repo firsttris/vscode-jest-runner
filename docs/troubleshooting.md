@@ -5,137 +5,133 @@ description: >-
 
 # Troubleshooting & FAQ
 
+Start with the log; most answers are in it.
+
 ## First step: the Jest Runner output channel
 
-Set `"jestrunner.enableDebugLogs": true`, open **View → Output** and choose **Jest Runner** from the dropdown.
-It logs, for every file it looks at, which config was found, which patterns were applied and whether the file
-matched, and for every run the exact command and working directory. Most questions below are answered by
-reading that log.
+1. Set `"jestrunner.enableDebugLogs": true`.
+2. Open **View → Output** and choose **Jest Runner**.
+
+The log shows which config and patterns were used for each file, and the command and folder of each run.
 
 ## No CodeLens, no tests in the Test Explorer
 
-The file was not classified as a test file. The check has three parts, and all must pass:
+The file was not recognized as a test. All three must hold:
 
-1. **The file matches the patterns.** Either the `testMatch`/`testRegex` of the Jest config, the `include` of
-   the Vitest config, the `testMatch`/`testDir` of Playwright, the `include` of Rstest or Deno, or, when none
-   is configured, `jestrunner.defaultTestPatterns`. Exclusions (`testPathIgnorePatterns`, `exclude`,
-   `testIgnore`, `roots`) are applied too.
-2. **A framework is found.** By import, by a config file above the file, by a dependency in `package.json` or by
-   an installed binary. A plain folder without any of these yields nothing.
-3. **No other framework claims the file.** A file inside the `testDir` of a Playwright config, or matching a
-   Cypress `specPattern`, is left to that tool.
+1. **It matches the patterns:** those of your framework's config (`testMatch`, `testRegex`, `include`,
+   `testDir`), else `jestrunner.defaultTestPatterns`. Exclusions (`testPathIgnorePatterns`, `exclude`,
+   `testIgnore`, `roots`) apply too.
+2. **A framework is found:** by import, config file, `package.json` dependency or installed binary.
+3. **No other tool claims it:** files in a Playwright `testDir` or matching a Cypress `specPattern` are left to
+   that tool.
 
 Typical fixes:
 
-- The config is not understood by the static parser (see below): set `jestrunner.disableFrameworkConfig` and
-  `jestrunner.defaultTestPatterns`.
-- The tests live in a sub project: set `jestrunner.projectPath`.
-- The framework is installed globally only: install it in the project, or set the `*Command`.
+| Cause | Fix |
+|---|---|
+| The [parser cannot read the config](#limits-of-the-config-parser) | Set `jestrunner.disableFrameworkConfig` and `jestrunner.defaultTestPatterns` |
+| The tests are in a sub project | Set `jestrunner.projectPath` |
+| The framework is only installed globally | Install it in the project |
 
 ## The wrong framework runs
 
-- Imports win over configs. A file importing `bun:test` is a Bun test even inside a Jest project.
-- A `vite.config.ts` without a `test` section does **not** make a directory a Vitest project; a
-  `vitest.config.ts` or a `test` section does.
-- With both a Jest and a Vitest config in one directory, the file patterns decide; if both match (or neither has
-  explicit patterns) Jest wins. Give one of them explicit `testMatch`/`include` patterns, or set
-  `jestrunner.configPath` / `jestrunner.vitestConfigPath` as glob mappings.
-- `package.json` dependencies are checked top-down from the test file's directory; the first directory with any
-  supported framework wins, in the order Vitest, Jest, Bun, Deno, Playwright, Rstest.
+- **Imports win over configs:** a file importing `bun:test` is a Bun test, even in a Jest project.
+- **A `vite.config.ts` needs a `test` section** to count as Vitest; a `vitest.config.ts` always does.
+- **Jest and Vitest config in one folder:** the file patterns decide, and
+  [Jest wins a tie](frameworks.md#jest-and-vitest-side-by-side). Give one config explicit `testMatch` /
+  `include` patterns, or set `jestrunner.configPath` / `jestrunner.vitestConfigPath` as glob mappings.
+- **Only `package.json` dependencies:** the nearest folder above the file with a supported framework wins; within
+  one, the order is Vitest, Jest, Bun, Deno, Playwright, Rstest.
 
 ## Limits of the config parser
 
-Config files are parsed as an AST and never executed. Supported:
+Config files are read, never executed.
 
-- object and array literals, strings, numbers, booleans, `null`, `undefined`
-- `const`/`let`/`var` declared at the top level of the same file, including destructuring, spread, template
-  literals and `+` concatenation of resolvable values; `as` casts and `!` assertions are ignored
-- `require('./relative/file')` of another local CommonJS file (its `module.exports` is read the same way)
-- `module.exports = ...`, `exports.x = ...`, `export default ...`, `export const ...`
-- any wrapper call whose argument is the config, such as `defineConfig({...})`, `mergeConfig(base, {...})` or
-  `defineProject({...})`, and functions returning an object (`() => ({ ... })`, `defineConfig(() => ({...}))`)
+**Understood:**
+
+- objects, arrays, strings, numbers, booleans, `null`, `undefined`
+- variables declared at the top of the same file, with destructuring, spread, template literals and `+`; `as`
+  and `!` are ignored
+- `require('./relative/file')` of a local CommonJS file
+- `module.exports`, `exports.x`, `export default`, `export const`
+- wrappers such as `defineConfig({...})`, `mergeConfig(base, {...})`, `defineProject({...})`, and functions that
+  return the object
 - `__dirname` for `rootDir` / `root`
-- JSON and JSONC (`deno.jsonc`)
+- JSON and JSONC
 
-Not supported: ES `import` of other files or packages (`import { nxPreset } from '@nx/jest/preset'`), function
-calls with logic, conditions, `process.env`, regular expression literals. The parser then returns what it could resolve, usually without
-patterns, and the default patterns apply. See [Config File Parsing](internals/config-parsing.md).
+**Not understood:** `import` of other files or packages (`import { nxPreset } from '@nx/jest/preset'`), function
+calls with logic, conditions, `process.env`, regular expression literals. Then the default patterns usually
+apply. See [Config File Parsing](internals/config-parsing.md).
 
 ## Tests run, but the Test Explorer shows no result
 
-Results come from a reporter Jest Runner injects into the run (Jest, Vitest, Node.js, Playwright) or from JUnit
-XML (Rstest, Bun, Deno). If a custom reporter in your config suppresses the default output,
-or `jestrunner.*RunOptions` adds `--silent`, the output may be empty: the log then says `No output from test
-runner`. Results that cannot be matched to a test leave the test as *skipped*; a failing suite without any
-results (import error) reports the error on all its tests.
+- A custom reporter or `--silent` in `jestrunner.*RunOptions` can suppress the output; with none at all, the
+  tests fail with `No output from test runner`.
+- A result that matches no test leaves the test *skipped*.
+- A file that fails to load (import error) shows the error on all its tests.
 
 ## "Test output exceeded maximum buffer size"
 
-A Test Explorer run produced more than `jestrunner.maxBufferSize` MB of output and was stopped. Raise the
-limit, or reduce the output (`--silent`, fewer `console.log`).
+The run printed more than `jestrunner.maxBufferSize` MB and was stopped. Raise the limit or print less
+(`--silent`, fewer `console.log`).
 
 ## Debugging does not stop at breakpoints
 
-- Jest: make sure `--runInBand` is in effect (it is added by default) and source maps are produced by your
-  transformer. With a custom `runtimeExecutable` in `jestrunner.debugOptions` you are on your own: Jest Runner
-  only appends the file and name filter.
-- Vitest: the program is `vitest.mjs`; breakpoints need `sourcemap` in the Vite config for transformed files.
-- Bun: install the Bun extension; the debug type is `bun`.
-- Deno: the session attaches on port 9229; another process on that port blocks it.
-- nvm and friends: the debugger does not run your shell profile. Set `runtimeExecutable` to the Node binary.
+| Framework | Check |
+|---|---|
+| Jest | Your transformer writes source maps. With your own `jestrunner.jestCommand`, add `--runInBand`. With a `runtimeExecutable` in `jestrunner.debugOptions`, only the file and name filter are added to your arguments |
+| Vitest | Transformed files need `sourcemap` in the Vite config |
+| Bun | The Bun extension is installed |
+| Deno | No other process uses port 9229 |
+| nvm and friends | The debugger does not run your shell profile: set `runtimeExecutable` to the Node binary |
 
 ## Coverage shows nothing
 
-- Jest / Vitest / Rstest: the extension reads `coverage-final.json`. It is written by the `json` reporter, which
-  the Test Explorer adds; a `coverageReporters`/`coverage.reporter` setting in the config that drops `json` is
-  overridden by the CLI flag. Check `coverageDirectory` / `reportsDirectory`: the log prints the path it tried.
-- Vitest additionally needs `@vitest/coverage-v8` or `@vitest/coverage-istanbul` installed.
-- Bun / Deno: `lcov.info` is searched from the test file's directory up to the workspace folder, in
-  the directory itself and in `coverage/`.
-- Test files and `node_modules` are deliberately not shown.
+- **Jest, Vitest, Rstest:** `coverage-final.json` must be in `coverageDirectory` / `reportsDirectory`; the log
+  prints the path it tried. The Test Explorer adds the `json` reporter itself, even if your
+  `coverageReporters` / `coverage.reporter` leaves it out.
+- **Vitest:** install `@vitest/coverage-v8` or `@vitest/coverage-istanbul`.
+- **Bun, Deno:** `lcov.info` is searched from the test file's folder up to the workspace folder, also in
+  `coverage/`.
+- Test files and `node_modules` are not shown, on purpose.
 
 ## Windows specifics
 
-- Test names with `$`, backticks, `%`, `|` or quotes are quoted for the shell of the integrated terminal. If you
-  change the default terminal profile, new terminals get the new quoting.
-- `npx`, `yarn` and `pnpm` are `.cmd` files; Test Explorer runs start them through `cmd.exe` automatically.
-- Command lines longer than about 8,000 characters (cmd.exe) or 30,000 characters (direct spawn) are shortened:
-  Jest and Vitest drop the explicit file list and run the project with the name filter; other frameworks are
-  split into two runs.
-- Paths are compared case-insensitively when matching results, and symlinked workspaces are resolved.
+- Test names with `$`, backticks, `%`, `|` or quotes are quoted for your default terminal shell. After changing
+  it, open a new terminal.
+- Test Explorer runs start `npx`, `yarn` and `pnpm` (`.cmd` files) through `cmd.exe`.
+- Command lines over about 8,000 characters (cmd.exe) or 30,000 (direct start) are shortened: Jest and Vitest
+  drop the file list and filter by name, other frameworks run in several parts.
 
 ## FAQ
 
-**Can I keep using the Jest extension by Orta or the Vitest extension next to Jest Runner?**
-Yes. Jest Runner does not run anything in the background; it only notices saved files and changed configs to keep
-its detection up to date. Disable `jestrunner.enableCodeLens` or
-`jestrunner.enableTestExplorer` if two sets of buttons bother you.
+**Can I use it next to the Jest extension by Orta or the Vitest extension?**
+Yes. Jest Runner runs tests only when you ask it to, or in a continuous run you switched on. If two sets of
+buttons bother you, turn off `jestrunner.enableCodeLens` or `jestrunner.enableTestExplorer`.
 
 **Why do the command IDs say `runJest` for Vitest and the others?**
-History: the extension started as a Jest runner. The IDs are kept so existing keybindings keep working.
-Each command runs the framework of the current file.
+The extension started as a Jest runner; the IDs stay so your keybindings keep working. Each command runs the
+framework of the current file.
 
 **Does the extension execute my config files?**
-No. It parses them statically. That is why complex configs may need `jestrunner.disableFrameworkConfig`.
+No, it only reads them.
 
-**Does it work with remote development (SSH, WSL, Dev Containers, Codespaces)?**
-Yes. The extension runs where your files are (the remote side), so detection and the spawned processes see the
-same file system and binaries as your terminal.
+**Does it work with SSH, WSL, Dev Containers and Codespaces?**
+Yes. It runs where your files are and uses the binaries of that machine.
 
 **How do I run all tests of the project?**
-Right-click the root folder in the explorer and choose **Run Tests on Path**, or use the run button at the top
-of the Test Explorer.
+Right-click the root folder in the explorer and choose **Run Tests on Path**, or use the run button at the top of
+the Test Explorer.
 
-**Where are the reporter files written?**
-To `<temp>/vscode-jest-runner-reporters/` (the operating system's temp directory), once per session. They are
-plain JavaScript and can be inspected there.
+**Where are the reporter files?**
+In `<temp>/vscode-jest-runner-reporters/`, plain JavaScript in your system's temp directory.
 
 ## Reporting a bug
 
 Open an [issue](https://github.com/firsttris/vscode-jest-runner/issues/new?template=bug_report.md) with:
 
-- operating system, shell and VS Code version,
-- the test framework and the project type (Nx, Next.js, CRA, Vite, ...),
-- your `jestrunner.*` settings,
-- the relevant config file (`jest.config.js`, `vitest.config.ts`, ...),
-- the **Jest Runner** output with `enableDebugLogs` on.
+- operating system, shell and VS Code version
+- test framework and project type (Nx, Next.js, CRA, Vite, ...)
+- your `jestrunner.*` settings
+- the config file (`jest.config.js`, `vitest.config.ts`, ...)
+- the **Jest Runner** output with `enableDebugLogs` on
