@@ -15,8 +15,6 @@ vite.config.ts
 .claude/**
 .github/**
 examples/**
-mkdocs.yml
-requirements-docs.txt
-overrides/**
-site/**
-.cache/**
+website/**
+.agents/**
+AGENTS.md

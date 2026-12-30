@@ -1,3 +1,8 @@
+---
+description: >-
+  How Jest Runner reads jest, vitest, playwright, rstest and deno config files statically, without running them.
+---
+
 # Config File Parsing
 
 Jest Runner reads `jest.config.*`, `vitest.config.*` / `vite.config.*`, `playwright.config.*`,

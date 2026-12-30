@@ -1,3 +1,8 @@
+---
+description: >-
+  CodeLens actions, Test Explorer, menus, commands, keyboard shortcuts, watch mode, snapshots and coverage in Jest Runner.
+---
+
 # Running & Debugging Tests
 
 Jest Runner offers the same actions through several entry points. Pick the one that fits how you work.
@@ -101,7 +106,7 @@ folder.
 For a folder the framework is the one of the folder itself or, if it has none, of the nearest folder above, so
 `packages/web` with a Vitest config runs Vitest even when the root uses Jest.
 
-**Command Palette** (++ctrl+shift+p++ / ++cmd+shift+p++):
+**Command Palette** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> / <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>):
 
 | Command | ID | Description |
 |---|---|---|

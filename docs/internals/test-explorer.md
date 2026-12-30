@@ -1,3 +1,8 @@
+---
+description: >-
+  How the Jest Runner Test Explorer finds tests, builds the tree, watches files and configs and runs profiles.
+---
+
 # Test Explorer
 
 With `jestrunner.enableTestExplorer`, Jest Runner registers a `vscode.TestController` and fills the native

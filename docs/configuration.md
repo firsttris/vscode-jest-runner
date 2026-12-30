@@ -1,3 +1,8 @@
+---
+description: >-
+  Every jestrunner.* setting of Jest Runner with its default: commands, config paths, run and debug options, Test Explorer.
+---
+
 # Settings Reference
 
 All settings live under `jestrunner.*` in the VS Code settings (user, workspace or folder). None is required.

@@ -1,3 +1,8 @@
+---
+description: >-
+  No Run button above a test, the wrong framework, no result, no breakpoint or no coverage: how to find out why and fix it.
+---
+
 # Troubleshooting & FAQ
 
 ## First step: the Jest Runner output channel

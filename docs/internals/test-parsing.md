@@ -1,3 +1,8 @@
+---
+description: >-
+  How Jest Runner turns describe, it, test, it.each and Deno.test into a tree of tests with their positions.
+---
+
 # Test File Parsing
 
 To place CodeLens actions, build the Test Explorer tree and find "the test at the cursor", Jest Runner needs

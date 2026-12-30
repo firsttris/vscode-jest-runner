@@ -1,3 +1,8 @@
+---
+description: >-
+  How Jest Runner decides which framework a test file belongs to, and how it caches that and finds config files.
+---
+
 # Test Detection
 
 Everything in Jest Runner starts with one question: **is this file a test, and of which framework?** The

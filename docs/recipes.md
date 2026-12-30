@@ -1,3 +1,8 @@
+---
+description: >-
+  Ready-made Jest Runner settings for Create React App, monorepos, several configs, nvm, ESM, TypeScript and Playwright.
+---
+
 # Recipes
 
 Ready-made settings for common setups. All go into `.vscode/settings.json` of the project unless stated

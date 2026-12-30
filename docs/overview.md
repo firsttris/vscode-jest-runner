@@ -1,3 +1,8 @@
+---
+description: >-
+  All pages of the Jest Runner docs: install and use the extension, settings, recipes, troubleshooting and how it works inside.
+---
+
 # Documentation
 
 Everything about **Jest Runner for VS Code** in detail: how to install and use it, what it reads from each

@@ -1,3 +1,8 @@
+---
+description: >-
+  How Jest Runner builds the command for each framework and runs it in the terminal or as a child process.
+---
+
 # Command Building & Execution
 
 Once a file and its framework are known, Jest Runner has to produce a command line and run it. Three callers

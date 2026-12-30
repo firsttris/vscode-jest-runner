@@ -1,3 +1,8 @@
+---
+description: >-
+  How Jest Runner is built: entry points, test detection, command building, process execution and result matching.
+---
+
 # Architecture
 
 Jest Runner is a single VS Code extension host process, bundled by Vite into `dist/extension.js`. It has no

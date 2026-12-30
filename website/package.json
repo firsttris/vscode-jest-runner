@@ -1,0 +1,23 @@
+{
+  "name": "vscode-jest-runner-website",
+  "private": true,
+  "type": "module",
+  "description": "https://firsttris.github.io/vscode-jest-runner/ – docs/ as a website (Astro Starlight)",
+  "license": "MIT",
+  "packageManager": "bun@1.4.5",
+  "scripts": {
+    "dev": "ASTRO_TELEMETRY_DISABLED=1 bun --bun astro dev",
+    "build": "ASTRO_TELEMETRY_DISABLED=1 bun --bun astro build --force",
+    "preview": "ASTRO_TELEMETRY_DISABLED=1 bun --bun astro preview",
+    "check:dist": "bun scripts/check-dist.ts",
+    "typecheck": "bun check --no-script -p ."
+  },
+  "dependencies": {
+    "@astrojs/starlight": "0.43.4",
+    "@speicherstadt/docs": "https://github.com/Speicherstadt/bausteine/releases/download/docs-v0.1.68/docs.tgz",
+    "astro": "7.5.3"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.5"
+  }
+}

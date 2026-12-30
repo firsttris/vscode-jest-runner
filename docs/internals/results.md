@@ -1,3 +1,8 @@
+---
+description: >-
+  How test results get from the runner into the Test Explorer: injected reporters, JSON, JUnit and TAP.
+---
+
 # Reporters & Result Matching
 
 A Test Explorer run has to end with a state for every test item: passed, failed (with a message and a

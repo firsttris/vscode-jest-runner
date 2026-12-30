@@ -1,3 +1,8 @@
+---
+description: >-
+  How Jest Runner assembles the VS Code debug configuration for each supported test framework.
+---
+
 # Debugging
 
 Debugging never runs a command of its own: Jest Runner assembles a **launch configuration** and hands it to

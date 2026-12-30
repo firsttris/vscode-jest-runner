@@ -1,3 +1,8 @@
+---
+description: >-
+  How Jest Runner detects, runs and debugs Jest, Vitest, Playwright, Rstest, Bun, Deno and Node.js tests, and what it reads.
+---
+
 # Supported Test Frameworks
 
 Jest Runner supports seven test runners. For each one it has to answer the same questions: *Is this file a

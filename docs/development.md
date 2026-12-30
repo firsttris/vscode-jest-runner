@@ -1,10 +1,15 @@
+---
+description: >-
+  Build, test and debug the Jest Runner extension, its CI, the release process, the docs website and project conventions.
+---
+
 # Development & Release
 
 ## Prerequisites
 
 - Node.js 26 (the version CI uses) and npm
 - VS Code 1.100 or newer to run the extension
-- For the documentation: Python 3 and `pip install -r requirements-docs.txt`
+- For the documentation website: [Bun](https://bun.sh/)
 
 ## Set up
 
@@ -28,11 +33,11 @@ npm ci
 | `npm run format:fix` | Biome formatter (tabs, single quotes) |
 | `npm run package` | `vsce package` → a `.vsix` to install locally |
 | `npm run release:patch\|minor\|major` | `npm version`, which pushes the tag and starts the release workflow |
-| `zensical serve` | The documentation at http://127.0.0.1:8000 with live reload |
+| `bun run dev` (in `website/`) | The documentation website with live reload |
 
 ## Debug the extension
 
-Press ++f5++ (**Run Extension**): the `npm: build` task runs and a second VS Code window opens with the
+Press <kbd>F5</kbd> (**Run Extension**): the `npm: build` task runs and a second VS Code window opens with the
 extension loaded from `dist/`. **Run Extension (Watch)** rebuilds on every change; reload the window
 (**Developer: Reload Window**) to pick it up. **Extension examples** opens the `examples/` folder with a test
 file so you have something to click.
@@ -93,7 +98,7 @@ test:smoke`, as CI does on Ubuntu.
 | `ci.yml` | push to `master`, pull requests (not drafts), called by `release.yml`; skipped for documentation-only changes | matrix Ubuntu / Windows / macOS with Node 26: `npm ci`; on Ubuntu lint, typecheck and unit tests with coverage (uploaded to Codecov on `master`); unit tests on the others; e2e tests everywhere (with Bun and Deno installed); the smoke test in VS Code on Ubuntu; then a build job that packages the `.vsix` and uploads it as an artifact |
 | `release.yml` | a `v*` tag, or by hand | runs `ci.yml`, creates the GitHub release with the `.vsix` and publishes to the Visual Studio Marketplace and Open VSX through the shared workflows in [firsttris/workflows](https://github.com/firsttris/workflows) |
 | `bump.yml` | by hand, choose patch / minor / major | bumps `package.json`, tags, and thereby starts `release.yml` |
-| `docs.yml` | push to `master` touching `docs/`, `overrides/`, `mkdocs.yml`, `requirements-docs.txt` or the workflow; pull requests (build only); by hand | `zensical build --strict` and deployment to GitHub Pages |
+| `docs.yml` | push to `master` or pull request touching `docs/`, `website/` or the workflow; by hand | builds and checks the website; deploys to GitHub Pages (not for pull requests) |
 
 ## Release
 
@@ -108,23 +113,23 @@ notable releases.
 
 ## Documentation
 
-The site is built from `docs/` with [Zensical](https://zensical.org/), the successor of MkDocs Material, which
-reads `mkdocs.yml` as it is:
+The pages are in `docs/`; `website/` builds them with [Astro Starlight](https://starlight.astro.build/) and the
+shared package [@speicherstadt/docs](https://github.com/Speicherstadt/bausteine/tree/main/packages/docs):
 
 ```bash
-pip install -r requirements-docs.txt
-zensical serve           # live preview
-zensical build --strict  # what CI runs; fails on broken links and missing pages
+cd website
+bun install
+bun run dev         # live preview
+bun run build       # what CI runs, then:
+bun run typecheck
+bun run check:dist  # broken links and anchors, data for search engines
 ```
 
-`mkdocs.yml` holds the navigation; add a page there when you add a file. Pages use plain Markdown with
-admonitions (`!!! tip`), tabs (`=== "Title"`), Mermaid diagrams and key labels (`++ctrl+shift+p++`). Relative
-links between pages (`[x](usage.md)`) work both on GitHub and on the site, which is why `use_directory_urls`
-is off. Documentation-only changes do not trigger the CI build.
-
-The home page `docs/index.md` is the product page (styles in `docs/assets/stylesheets/startseite.css`); the
-former overview is `docs/overview.md`. `overrides/main.html` adds the preview picture for shared links
-(`docs/assets/social-preview.png`) to every page and structured data (JSON-LD) to the home page.
+- A new page needs a `description:` in its front matter and an entry in `website/src/nav.ts`.
+- The start page `index.md` and `overview.md` also exist in German (`docs/de/`); change both together.
+- Pages use plain Markdown with note boxes (`> [!TIP]`) and Mermaid diagrams.
+- Link pages relatively (`[x](usage.md)`), so links work on GitHub and on the website.
+- Documentation-only changes do not trigger the CI build.
 
 The screenshots in `docs/screenshots/` are VS Code windows of 1440 × 900 with a small Jest project (a cart
 module and its tests), each in the themes *Default Light Modern* (`codelens.png`) and *Default Dark Modern*

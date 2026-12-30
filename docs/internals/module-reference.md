@@ -1,3 +1,8 @@
+---
+description: >-
+  Every source file of the Jest Runner extension, what it does and which other files use it.
+---
+
 # Module Reference
 
 Every source file under `src/` (tests excluded), what it exports and who depends on it. Paths are relative to

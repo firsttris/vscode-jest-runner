@@ -1,3 +1,8 @@
+---
+description: >-
+  How Jest Runner reads Istanbul JSON and LCOV reports and shows them through the VS Code coverage view.
+---
+
 # Coverage
 
 The Test Explorer's **Coverage** profile shows statement, branch and function coverage in the editor gutter

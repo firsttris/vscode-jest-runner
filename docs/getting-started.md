@@ -1,3 +1,8 @@
+---
+description: >-
+  Install Jest Runner in VS Code, run and debug your first test from above its line and switch on the Test Explorer.
+---
+
 # Getting Started
 
 Jest Runner needs no configuration in most projects: install it, open a test file, click **Run**.
@@ -6,7 +11,7 @@ Jest Runner needs no configuration in most projects: install it, open a test fil
 
 === "Extensions view"
 
-    Open the Extensions view (++ctrl+shift+x++ on Windows and Linux, ++cmd+shift+x++ on macOS),
+    Open the Extensions view (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>X</kbd> on Windows and Linux, <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>X</kbd> on macOS),
     search for **Jest Runner** and click **Install**.
 
 === "Command line"

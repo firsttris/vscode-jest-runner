@@ -24,7 +24,7 @@
     {
       // "VS Code 1.100 or newer" in the README and the docs
       customType: "regex",
-      managerFilePatterns: ["/^README\\.md$/", "/^docs/(getting-started|development)\\.md$/"],
+      managerFilePatterns: ["/^README\\.md$/", "/^docs/(getting-started|development)\\.md$/", "/^website/src/site\\.ts$/"],
       matchStrings: ["VS Code (?<currentValue>\\d+\\.\\d+) or newer"],
       depNameTemplate: "vscode-docs",
       packageNameTemplate: "@types/vscode",
