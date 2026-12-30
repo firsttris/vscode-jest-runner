@@ -53,9 +53,9 @@ Config files are read, never executed.
 - variables declared at the top of the same file, with destructuring, spread, template literals and `+`; `as`
   and `!` are ignored
 - `require('./relative/file')` of a local CommonJS file
-- `module.exports`, `exports.x`, `export default`, `export const`
-- wrappers such as `defineConfig({...})`, `mergeConfig(base, {...})`, `defineProject({...})`, and functions that
-  return the object
+- `module.exports`, `export default`, `export const`; `exports.x` in a required file
+- wrappers such as `defineConfig({...})` and `defineProject({...})`, and functions that return the object; of
+  `mergeConfig(a, b)` only the first argument it can read counts
 - `__dirname` for `rootDir` / `root`
 - JSON and JSONC
 

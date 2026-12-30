@@ -53,7 +53,7 @@ With a Jest and a Vitest config in one folder, see [Jest and Vitest side by side
 | `testMatch` | Globs of test files (`<rootDir>` is replaced) |
 | `testRegex` | Regular expressions of test files; wins over the default globs |
 | `testPathIgnorePatterns` | Regular expressions that exclude files |
-| `projects` | Paths (globs with `<rootDir>` allowed) or inline objects |
+| `projects` | Paths of config files or inline objects; globs, folders and `<rootDir>` in the paths are not resolved |
 | `coverageDirectory` | Where `coverage-final.json` is read from |
 
 ```javascript title="jest.config.js"
@@ -91,7 +91,7 @@ A `vitest.workspace.*` file is not read; list its projects under `test.projects`
 | `test.dir` | Folder to search for tests, relative to the config |
 | `test.include` | Globs of test files |
 | `test.exclude` | Globs that exclude files |
-| `test.projects` / `projects` | Inline objects or config paths |
+| `test.projects` | Paths of config files or inline objects |
 | `test.coverage.reportsDirectory` | Where `coverage-final.json` is read from |
 
 ```typescript title="vitest.config.ts"
