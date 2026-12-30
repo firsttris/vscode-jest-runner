@@ -132,6 +132,7 @@ bun run check:dist  # broken links and anchors, data for search engines
 - Pages use plain Markdown with note boxes (`> [!TIP]`) and Mermaid diagrams.
 - Link pages relatively (`[x](usage.md)`), so links work on GitHub and on the website.
 - Documentation-only changes do not trigger the CI build.
+- The preview picture of shared links is `docs/assets/social-preview.png` (`website/astro.config.ts`).
 
 Screenshots in `docs/screenshots/`:
 
