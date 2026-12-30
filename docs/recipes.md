@@ -72,10 +72,10 @@ Tests run from `backend/`, configs are resolved relative to it, and the Test Exp
 the Node binary in the command instead, which works for all three:
 
 ```json
-"jestrunner.jestCommand": "${userHome}/.nvm/versions/node/v22.11.0/bin/node ${workspaceFolder}/node_modules/jest/bin/jest.js"
+"jestrunner.jestCommand": "${userHome}/.nvm/versions/node/v22.11.0/bin/node \"${workspaceFolder}/node_modules/jest/bin/jest.js\""
 ```
 
-`jestrunner.vitestCommand` works the same with `node_modules/vitest/vitest.mjs`; `jestrunner.nodeTestCommand` is
+`jestrunner.vitestCommand` works the same with the quoted path to `node_modules/vitest/vitest.mjs`; `jestrunner.nodeTestCommand` is
 just the path to `node`. With Jest, keep the debugger in one process:
 
 ```json
@@ -92,7 +92,7 @@ This adds `--experimental-vm-modules` to `NODE_OPTIONS` for runs and debugging a
 the flag into the command, which the debugger understands too:
 
 ```json
-"jestrunner.jestCommand": "node --experimental-vm-modules ${workspaceFolder}/node_modules/jest/bin/jest.js"
+"jestrunner.jestCommand": "node --experimental-vm-modules \"${workspaceFolder}/node_modules/jest/bin/jest.js\""
 ```
 
 ## TypeScript on the Node.js test runner
