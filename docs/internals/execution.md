@@ -62,7 +62,7 @@ Explorer. Run options from the settings are not translated.
 ### `frameworkAdapters.ts`: one file, one test
 
 Pure functions `(file, testName, withQuotes, options, configPath, runOptions) → string[]`. The terminal path uses
-them, and so do single-file Test Explorer runs and the debugger.
+them, and so do single-file Test Explorer runs and the debugger (Jest, Vitest, Rstest, Playwright).
 
 | Framework | Arguments |
 |---|---|
@@ -96,7 +96,7 @@ them, and so do single-file Test Explorer runs and the debugger.
 - keeps one terminal per name (`jest`, `vitest`, ...), `cwd` and `env`, which cannot change after creation;
 - above five, disposes the least recently used one;
 - neither reuses nor disposes a terminal with a watch until the shell integration reports its end or the terminal is
-  closed. Running the same watch command again only shows that terminal.
+  closed. With shell integration, running the same watch command again only shows that terminal.
 
 `runPreviousTest` repeats the last command (or debug configuration) with the same cwd and env.
 

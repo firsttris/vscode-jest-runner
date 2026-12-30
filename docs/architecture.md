@@ -88,7 +88,7 @@ Both share detection, parsing and configuration.
 |---|---|---|
 | Orchestrator | `TestRunner` | `TestRunExecutor` |
 | Scope | one test, one file or one path | any selection across files, packages and frameworks |
-| Arguments | `frameworkAdapters` via `TestRunnerConfig.buildTestArgs` | `TestArgumentBuilder` strategies, reusing the adapters |
+| Arguments | `frameworkAdapters` via `TestRunnerConfig.buildTestArgs` | `TestArgumentBuilder` strategies, reusing the adapters for single-file runs |
 | Quoting | for the terminal's shell (`quoteArgsForTerminal`) | none, args go to `spawn` (except through `cmd.exe` on Windows) |
 | Process | `TerminalManager` reuses terminals | `TestProcessRunner` streams, limits the buffer, kills the tree on cancel |
 | Results | you read the terminal | reporters → `testResultProcessor` → `run.passed()` / `run.failed()` |

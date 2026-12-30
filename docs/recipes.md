@@ -68,19 +68,18 @@ Tests run from `backend/`, configs are resolved relative to it, and the Test Exp
 
 ## Node version managers (nvm, fnm, volta)
 
-For runs in the terminal, prefix the command:
+`nvm use && npx jest` only works for runs in the terminal: the Test Explorer and the debugger use no shell. Name
+the Node binary in the command instead, which works for all three:
 
 ```json
-"jestrunner.jestCommand": "nvm use && npx jest"
+"jestrunner.jestCommand": "${userHome}/.nvm/versions/node/v22.11.0/bin/node ${workspaceFolder}/node_modules/jest/bin/jest.js"
 ```
 
-The Test Explorer and the debugger use no shell, so `nvm use` does not work there. For the debugger, set the
-Node binary:
+`jestrunner.vitestCommand` works the same with `node_modules/vitest/vitest.mjs`; `jestrunner.nodeTestCommand` is
+just the path to `node`. With Jest, keep the debugger in one process:
 
 ```json
-"jestrunner.debugOptions": {
-  "runtimeExecutable": "${userHome}/.nvm/versions/node/v22.11.0/bin/node"
-}
+"jestrunner.debugOptions": { "args": ["--runInBand"] }
 ```
 
 ## ESM projects on Jest

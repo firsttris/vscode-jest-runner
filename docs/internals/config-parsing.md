@@ -123,7 +123,7 @@ export default defineConfig({
 ```javascript title="resolves through require()"
 // jest.config.js
 const { testMatch } = require('./jest.base.js');   // module.exports = { testMatch: [...] }
-module.exports = { rootDir: __dirname, testMatch, projects: ['./packages/api/jest.config.js'] };
+module.exports = { rootDir: __dirname, testMatch };
 ```
 
 ```typescript title="resolves partially: patterns missing, defaults apply"

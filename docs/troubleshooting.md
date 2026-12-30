@@ -79,11 +79,11 @@ The run printed more than `jestrunner.maxBufferSize` MB and was stopped. Raise t
 
 | Framework | Check |
 |---|---|
-| Jest | Your transformer writes source maps. With your own `jestrunner.jestCommand`, add `--runInBand`. With a `runtimeExecutable` in `jestrunner.debugOptions`, only the file and name filter are added to your arguments |
+| Jest | Your transformer writes source maps. With your own `jestrunner.jestCommand`, add `--runInBand` to `args` in `jestrunner.debugOptions`. With a `runtimeExecutable` in `jestrunner.debugOptions`, your `runtimeArgs` must start Jest; only the test's arguments are added |
 | Vitest | Transformed files need `sourcemap` in the Vite config |
 | Bun | The Bun extension is installed |
 | Deno | No other process uses port 9229 |
-| nvm and friends | The debugger does not run your shell profile: set `runtimeExecutable` to the Node binary |
+| nvm and friends | The debugger does not run your shell profile: [name the Node binary in the command](recipes.md#node-version-managers-nvm-fnm-volta) |
 
 ## Coverage shows nothing
 
@@ -98,10 +98,11 @@ The run printed more than `jestrunner.maxBufferSize` MB and was stopped. Raise t
 ## Windows specifics
 
 - Test names with `$`, backticks, `%`, `|` or quotes are quoted for your default terminal shell. After changing
-  it, open a new terminal.
+  it, close Jest Runner's terminal: it is reused.
 - Test Explorer runs start `npx`, `yarn` and `pnpm` (`.cmd` files) through `cmd.exe`.
 - Command lines over about 8,000 characters (cmd.exe) or 30,000 (direct start) are shortened: Jest and Vitest
-  drop the file list and filter by name, other frameworks run in several parts.
+  drop the file list (then the whole project runs, filtered by name if you selected single tests), other
+  frameworks run in several parts.
 
 ## FAQ
 

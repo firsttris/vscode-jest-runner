@@ -121,8 +121,8 @@ Playwright has no watch mode: the action is left out and the command shows a mes
 **Run Test and Update Snapshots** updates them for the test at the cursor, the **Update Snapshots** profile for
 any selection.
 
-- **Node.js:** 22.3 to 22.12 also need `--experimental-test-snapshots`.
-- **Deno:** works for `assertSnapshot` of `@std/testing/snapshot`. For the built-in `t.assertSnapshot()` run
+- **Node.js:** adds `--test-update-snapshots`. Needs Node.js 22.13, or 22.3 with `--experimental-test-snapshots`.
+- **Deno:** adds `-- --update`, which works for `assertSnapshot` of `@std/testing/snapshot`. For the built-in `t.assertSnapshot()` run
   `deno test -u` in a terminal.
 
 ## What each framework supports

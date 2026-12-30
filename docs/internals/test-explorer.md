@@ -132,6 +132,6 @@ The Coverage profile is a run with `collectCoverage = true`; see [Coverage](cove
 
 - Folder and file ids are absolute paths. `TestCollector.findFileItem` walks up from a leaf to the item with the
   file path to count its leaves (partial selection).
-- Test ids hold the **full name**, from which `toTestItemNamePattern` builds `-t`: the filter uses the real name even
-  if the label was cleaned (`Foo.prototype.bar.name` → `bar`) or the item is an `each` row.
+- Test ids hold the **full name**, from which `toTestItemNamePattern` builds `-t`: the name is cleaned like the label
+  (`Foo.prototype.bar.name` → `bar`), and `each` rows get their own.
 - `TestMatcher` compares labels with result titles; parent labels are the ancestor titles.

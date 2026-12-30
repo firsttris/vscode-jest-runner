@@ -25,8 +25,8 @@ You need VS Code 1.100 or newer. Pick one way:
 ## Your first test run
 
 1. Open a folder or multi-root workspace with tests for one of the [supported frameworks](frameworks.md).
-   The framework must be installed in the project: Jest Runner runs its `jest`, `vitest`, `playwright`,
-   `rstest`, `bun`, `deno` or `node`.
+   `jest`, `vitest`, `playwright` or `rstest` must be installed in the project; `bun`, `deno` and `node` come from
+   your `PATH`.
 2. Open a test file. Every `describe`, `it` and `test` has **Run** and **Debug** above it.
 3. Click **Run**: a terminal named `jest` (or `vitest`, ...) runs exactly that test.
 4. Click **Debug**: a VS Code debug session runs it, with your breakpoints.

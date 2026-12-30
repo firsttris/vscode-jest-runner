@@ -29,7 +29,7 @@ Neu hier? Beginne mit den [ersten Schritten](../getting-started.md). Die Kurzfas
 |---|---|
 | [Architektur](../architecture.md) | Das große Ganze |
 | [Test-Erkennung](../internals/test-detection.md) | Zu welchem Framework eine Datei gehört |
-| [Konfigurationsdateien lesen](../internals/config-parsing.md) | `jest.config.*` und die anderen lesen, ohne sie auszuführen |
+| [Konfigurationsdateien lesen](../internals/config-parsing.md) | Wie `jest.config.*` und andere gelesen werden, ohne sie auszuführen |
 | [Testdateien lesen](../internals/test-parsing.md) | Von `describe` und `it` zum Testbaum |
 | [Befehle bauen und ausführen](../internals/execution.md) | Argumente, Terminal und Kindprozesse, Windows |
 | [Reporter und Ergebnisse](../internals/results.md) | Wie Ergebnisse in den Test-Explorer kommen |

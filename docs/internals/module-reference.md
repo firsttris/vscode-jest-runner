@@ -19,7 +19,7 @@ relative to `src/`.
 | `frameworkAdapters.ts` | Argument builders for one file and test name; name filters | `buildJestArgs`, `buildVitestArgs`, ..., `buildTestNameFilter` | `frameworks.ts`, `TestArgumentBuilder` |
 | `TerminalManager.ts` | Reused terminals per framework, cwd and env; spares running watches | `TerminalManager` | `testRunner.ts` |
 | `TestRunnerCodeLensProvider.ts` | CodeLens per test node and option, `each` menus, caches the last good result | `TestRunnerCodeLensProvider` | `extension.ts` |
-| `util.ts` | CodeLens option validation | `validateCodeLensOptions`, `CodeLensOption`, `pushMany` | `config/Settings.ts`, `testRunnerConfig.ts`, `TestRunnerCodeLensProvider.ts` |
+| `util.ts` | CodeLens option validation | `validateCodeLensOptions`, `CodeLensOption` | `config/Settings.ts`, `testRunnerConfig.ts`, `TestRunnerCodeLensProvider.ts` |
 
 ## Test Explorer
 
@@ -30,7 +30,7 @@ relative to `src/`.
 | `testTree.ts` | Tree grouped by folder or suite | `discoverTests`, `getTestTree`, `clearTestTree`, `getSuiteItemsOfFile` | `TestController.ts`, `TestFileWatcher`, `TestCollector.ts` |
 | `testController/TestRunExecutor.ts` | Run and Coverage handlers: run contexts, Windows command length, JUnit files, Deno coverage | `TestRunExecutor` | `TestController.ts` |
 | `testController/ContinuousRuns.ts` | Reruns tests on save, one run at a time | `ContinuousRuns` | `TestController.ts` |
-| `testController/DebugHandler.ts` | Debug profile: debugs the first leaf | `DebugHandler` | `TestController.ts` |
+| `testController/DebugHandler.ts` | Debug profile: debugs the requested tests of the first file | `DebugHandler` | `TestController.ts` |
 | `testController/TestFileWatcher.ts` | Syncs items with file events; mtime-based re-parse | `TestFileWatcher` | `TestController.ts` |
 | `testController/TestConfigWatcher.ts` | Change event for settings, framework and custom configs | `TestConfigWatcher` | `DetectionWatcher` |
 | `execution/TestCollector.ts` | Request → leaves per file; partial selection check | `collectTestsByFile`, `isPartiallySelected` | `TestRunExecutor`, `TestArgumentBuilder`, `DebugHandler`, `ContinuousRuns` |

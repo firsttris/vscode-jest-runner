@@ -32,7 +32,7 @@ see [where to put them](#where-to-put-settings).
 
 | Setting | Type | Default | Description |
 |---|---|---|---|
-| `jestrunner.projectPath` | string | `""` | Run tests from this directory, absolute or relative to the workspace folder (`./packages/app`). The Test Explorer searches only there. |
+| `jestrunner.projectPath` | string | `""` | Run tests from this directory, absolute or relative to the workspace folder (`./packages/app`). Without `testSearchDirectories`, the Test Explorer searches only there. |
 | `jestrunner.testSearchDirectories` | string[] | `[]` | Search only these directories for the Test Explorer: `["packages/app", "packages/api"]`. Empty: `projectPath`, else the workspace folder. |
 | `jestrunner.changeDirectoryToWorkspaceRoot` | boolean | `true` | Change into a directory before running. Order: `projectPath`, then the directory of the nearest framework config or `package.json`, then the workspace folder. |
 | `jestrunner.useNearestConfig` | boolean | `false` | Use the config file nearest above the test file, for nested projects. With `false` and no `configPath` the framework finds its config itself. |
@@ -102,8 +102,8 @@ sets per framework, such as `program`, win.
 ```
 
 > [!IMPORTANT]
-> With `runtimeExecutable` in `jestrunner.debugOptions`, Jest Runner only appends the file and name filter to
-> your `runtimeArgs`.
+> With `runtimeExecutable` in `jestrunner.debugOptions`, your `runtimeArgs` must start Jest. Jest Runner only
+> appends the test's arguments: file, `-c <config>`, name filter and `jestrunner.runOptions`.
 
 ## Other
 

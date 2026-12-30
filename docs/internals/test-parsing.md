@@ -95,5 +95,5 @@ skipped.
 | `testDiscovery.parseTestsInFile` / `processTestNodes` | nodes → `vscode.TestItem` tree with `range`, id `<file>:<type>:<line>:<full name>` and tags `suite` / `test` |
 | `TestFileWatcher.reparse` | re-runs discovery for one file after a save or change |
 
-`toTestItemNamePattern` takes the full name from the id, so a Test Explorer run filters by the raw name, not the
-cleaned label.
+`toTestItemNamePattern` takes the full name from the id, which is cleaned like the label
+(`Foo.prototype.bar.name` → `bar`), so a Test Explorer run filters by the cleaned name.

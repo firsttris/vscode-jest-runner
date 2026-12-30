@@ -117,8 +117,8 @@ export default defineConfig({
 
 ## Playwright
 
-**Detected by** an import of `@playwright/test`, or else by an installed `playwright` binary or a
-`playwright.config.ts|js|mjs|cjs` in the workspace root.
+**Detected by** an import of `@playwright/test`, or else by a `playwright` dependency in `package.json`, an
+installed `playwright` binary or a `playwright.config.ts|js|mjs|cjs` in the workspace root.
 
 A file in a config's `testDir` is never treated as a Jest or Vitest test. `jestrunner.disablePlaywright: true`
 switches Playwright off.
@@ -163,7 +163,8 @@ export default {
 
 ## Bun
 
-**Detected by** an import of `bun:test`, or a `bun.lock` / `bun.lockb` in the workspace root. Tests run from the
+**Detected by** an import of `bun:test`, a `bun` dependency in `package.json`, or a `bun.lock` / `bun.lockb` in
+the workspace root. Tests run from the
 folder of the nearest lockfile, else of the nearest `package.json`.
 
 - **Run:** `bun test [-t '<name>'] [runOptions] <file>`. The Test Explorer adds
@@ -174,7 +175,8 @@ folder of the nearest lockfile, else of the nearest `package.json`.
 ## Deno
 
 **Detected by** `Deno.test(` in the file, an import of `jsr:@std/expect`, `@std/assert`, `jsr:@std/assert` or
-`https://deno.land/`, or a `deno.json` / `deno.jsonc` in the workspace root. `describe` / `it` from
+`https://deno.land/`, a `deno` dependency in `package.json`, or a `deno.json` / `deno.jsonc` in the workspace
+root. `describe` / `it` from
 `@std/testing/bdd` work as well.
 
 **Read from the config:** `test.include` and `test.exclude`; comments are allowed. Tests run from the folder of

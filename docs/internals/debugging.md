@@ -31,7 +31,7 @@ The user's `jestrunner.*DebugOptions` are laid over this base. The keys Jest Run
 
 | Framework | `program` / `runtimeExecutable` | `args` / `runtimeArgs` |
 |---|---|---|
-| Jest | `program`: the `jest.js` resolved from the working directory; else `runtimeExecutable: npx` with `--no-install jest` | `--runInBand` + the adapter's args (`<file regex> [-c] [-t]`), unquoted; no `--runInBand` with a custom command |
+| Jest | `program`: the `jest.js` resolved from the working directory; else `runtimeExecutable: npx` with `--no-install jest` | `--runInBand` + the adapter's args (`<file regex> [-c] [-t] [runOptions]`), unquoted; no `--runInBand` with a custom command |
 | Vitest | `program`: `vitest.mjs`; else npx | the adapter's args (`run <file> [--config] [-t]`) |
 | Rstest | `program`: the `rstest` bin of `@rstest/core`; else npx | the adapter's args |
 | Playwright | `program`: the `playwright` bin of `@playwright/test`; else npx | the adapter's args + `--workers=1` |
@@ -56,7 +56,8 @@ A `jestrunner.*Command` for Jest, Vitest, Rstest or Playwright also shapes the s
 In `nodeTestCommand` the executable becomes `runtimeExecutable` and its arguments `runtimeArgs`.
 
 For Jest only, a `runtimeExecutable` in `jestrunner.debugOptions` takes over: `program` is dropped, your
-`runtimeArgs` are kept and only the file and name arguments are appended (the Create React App recipe relies on this).
+`runtimeArgs` are kept and only the test's arguments are appended: file, `-c <config>`, name filter and
+`jestrunner.runOptions` (the Create React App recipe relies on this).
 
 ## Environment
 
@@ -66,5 +67,5 @@ Later wins: the ESM env (Jest with `enableESM`: `NODE_OPTIONS` of the extension 
 ## What is *not* done
 
 - No reporter and no test run: the Test Explorer records no result, the terminal shows the output.
-- One file per request.
+- One file per Test Explorer request; **Debug Tests on Path** can debug a folder.
 - No coverage.
