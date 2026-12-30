@@ -45,11 +45,13 @@ see [where to put them](#where-to-put-settings).
 What Jest Runner calls in front of its own arguments. Empty uses the binary installed in the project. Bun and
 Deno always run as `bun` and `deno` from `PATH`.
 
+"Through your package manager" is `pnpm exec`, `yarn` or `npx --no-install`, depending on the lockfile.
+
 | Setting | Default when empty | Example |
 |---|---|---|
-| `jestrunner.jestCommand` | `node <node_modules/jest/bin/jest.js>`, else `npx --no-install jest` | `npm run test --` (Create React App), `nvm use && npx jest` |
-| `jestrunner.vitestCommand` | `node <node_modules/vitest/vitest.mjs>`, else `npx --no-install vitest` | `pnpm vitest` |
-| `jestrunner.rstestCommand` | `node <@rstest/core bin>`, else `npx --no-install rstest` | |
+| `jestrunner.jestCommand` | `node <node_modules/jest/bin/jest.js>`, else `jest` through your package manager | `npm run test --` (Create React App), `nvm use && npx jest` |
+| `jestrunner.vitestCommand` | `node <node_modules/vitest/vitest.mjs>`, else `vitest` through your package manager | `pnpm vitest` |
+| `jestrunner.rstestCommand` | `node <@rstest/core bin>`, else `rstest` through your package manager | |
 | `jestrunner.playwrightCommand` | `npx playwright` | `yarn playwright` |
 | `jestrunner.nodeTestCommand` | `node` | `node --import tsx` |
 
@@ -78,7 +80,8 @@ repeated.
 ## Debug options
 
 Merged into the generated [launch configuration](https://code.visualstudio.com/docs/editor/debugging#_launch-configurations):
-`args`, `env`, `runtimeExecutable`, `runtimeArgs`, `console`, `skipFiles`, `sourceMaps` and any other key.
+`args`, `env`, `runtimeExecutable`, `runtimeArgs`, `console`, `skipFiles`, `sourceMaps` and other keys. Keys Jest Runner
+sets per framework, such as `program`, win.
 
 | Setting | Applies to |
 |---|---|
