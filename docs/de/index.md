@@ -168,7 +168,7 @@ Die Konfigurationsdateien werden gelesen, um die Tests zu finden; die meisten Pr
 <div markdown>
 **Läuft, wenn du klickst**
 
-Kein Testprozess im Hintergrund und kein Lauf beim Speichern: Ein Test läuft, wenn du ihn startest.
+Beim Speichern laufen Tests erst erneut, wenn du den Watch-Modus oder die fortlaufende Ausführung einschaltest.
 </div>
 <div markdown>
 **Monorepos**

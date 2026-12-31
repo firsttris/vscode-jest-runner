@@ -122,7 +122,7 @@ the box or with one setting.
 
 Also works with **Create React App** and other wrappers, **ESM on Jest**, **nvm, fnm and Volta**, and
 **Windows shells** (PowerShell, cmd.exe, Git Bash), see the [Recipes](https://firsttris.github.io/vscode-jest-runner/recipes.html).
-The **Jest Runner** output channel logs what was detected and which command was started.
+With `jestrunner.enableDebugLogs`, the **Jest Runner** output channel logs which config was read.
 
 ### Supported test frameworks
 
@@ -213,7 +213,7 @@ Most projects need none. When you do, every option lives under `jestrunner.*`:
 | `jestrunner.jestCommand`, `vitestCommand`, … | Replace the command, e.g. `npm run test --` for Create React App. |
 | `jestrunner.runOptions`, `vitestRunOptions`, … | Extra CLI flags per framework, e.g. `["--colors"]`. |
 | `jestrunner.configPath`, `vitestConfigPath` | A config path, or a glob-to-config mapping for several configs. |
-| `jestrunner.projectPath` | Run tests from a sub folder instead of the workspace root. |
+| `jestrunner.projectPath` | Run tests from this folder instead of the one with the nearest config or `package.json`. |
 | `jestrunner.useNearestConfig` | Use the closest config file above the test file. |
 | `jestrunner.enableESM` | Add `--experimental-vm-modules` for ESM projects on Jest. |
 
@@ -226,8 +226,8 @@ Ready-made setups: [Recipes](https://firsttris.github.io/vscode-jest-runner/reci
 <summary><b>Does Jest Runner replace the official Jest, Vitest or Playwright extension?</b></summary>
 <br>
 
-It can. Jest Runner is deliberately small: it does not keep a test process running in the background or run tests
-on save. It runs exactly the test you ask for, through the real CLI, and shows the result in the terminal or the
+It can. Jest Runner is deliberately small: it re-runs tests on save only after you turn on watch mode or a
+continuous run. It runs exactly the test you ask for, through the real CLI, and shows the result in the terminal or the
 Test Explorer. If you only want a fast way to run and debug a single test, this is it.
 </details>
 
@@ -338,8 +338,8 @@ npm test        # unit tests
 npm run build   # bundle to dist/extension.js, then press F5 in VS Code
 ```
 
-`npm run test:e2e` starts real Jest and Vitest processes; `npm run lint` and `npm run typecheck` are what CI checks
-besides. Debugging the extension, CI and the release are under
+`npm run test:e2e` starts real Jest and Vitest processes; CI also runs `npm run lint`, `npm run typecheck` and
+`npm run test:smoke`. Debugging the extension, CI and the release are under
 [Development & Release](https://firsttris.github.io/vscode-jest-runner/development.html), the big picture under
 [Architecture](https://firsttris.github.io/vscode-jest-runner/architecture.html).
 
@@ -349,7 +349,7 @@ besides. Debugging the extension, CI and the release are under
 | `src/parsers` | The Babel parser for test files (`describe`, `it`, `it.each`, Playwright and Deno forms) and the parsers for JSON, JUnit, TAP and LCOV output |
 | `src/testController` | The Test Explorer: run and coverage handlers, the debug profile, file and config watchers |
 | `src/execution` | Arguments per framework for Test Explorer runs, spawning the process, cancellation, process tree kill |
-| `src/reporters`, `src/reporting` | Reporters injected into Jest, Vitest and Node.js runs and the framing of their results |
+| `src/reporters`, `src/reporting` | Reporters injected into Jest, Vitest, Node.js and Playwright runs and the framing of their results |
 | `src/debug` | The debug configuration for each framework |
 | `src/test`, `src/e2e` | Unit tests with a VS Code mock, end-to-end runs of real Jest and Vitest processes |
 | `docs` | The documentation |

@@ -162,5 +162,5 @@ Without a directory in the config, `coverage/` next to it or in the workspace fo
   new one. Without VS Code's shell integration, close that terminal when you end the watch.
   `"jestrunner.preserveEditorFocus": true` keeps the cursor in the editor.
 - **Test Explorer runs:** the **Test Results** panel, `console.log` included.
-- **Jest Runner's own messages** (parsed config, command): the **Jest Runner** output channel; more with
-  `"jestrunner.enableDebugLogs": true`.
+- **Jest Runner's own messages** (errors, Test Explorer commands): the **Jest Runner** output channel; parsed
+  configs too with `"jestrunner.enableDebugLogs": true`.
