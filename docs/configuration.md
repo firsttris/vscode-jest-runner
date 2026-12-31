@@ -17,7 +17,7 @@ see [where to put them](#where-to-put-settings).
 | `jestrunner.enableTestExplorer` | boolean | `false` | Show tests in the native Test Explorer with Run, Debug, Coverage and Update Snapshots profiles. |
 | `jestrunner.testExplorerGrouping` | `folder` \| `suite` | `folder` | `suite` shows the outer `describe` blocks, each with its file, instead of folders and files. |
 | `jestrunner.preserveEditorFocus` | boolean | `false` | Keep the focus in the editor when the terminal opens. |
-| `jestrunner.enableDebugLogs` | boolean | `false` | Log configs, patterns and commands to the **Jest Runner** output channel. |
+| `jestrunner.enableDebugLogs` | boolean | `false` | Also log which configs and patterns were used to the **Jest Runner** output channel. |
 | `jestrunner.maxBufferSize` | number | `50` | A Test Explorer run with more output (in MB) is stopped. |
 
 ## Test discovery
@@ -35,7 +35,7 @@ see [where to put them](#where-to-put-settings).
 | `jestrunner.projectPath` | string | `""` | Run tests from this directory, absolute or relative to the workspace folder (`./packages/app`). Without `testSearchDirectories`, the Test Explorer searches only there. |
 | `jestrunner.testSearchDirectories` | string[] | `[]` | Search only these directories for the Test Explorer: `["packages/app", "packages/api"]`. Empty: `projectPath`, else the workspace folder. |
 | `jestrunner.changeDirectoryToWorkspaceRoot` | boolean | `true` | Change into a directory before running. Order: `projectPath`, then the directory of the nearest framework config or `package.json`, then the workspace folder. |
-| `jestrunner.useNearestConfig` | boolean | `false` | Use the config file nearest above the test file, for nested projects. With `false` and no `configPath` the framework finds its config itself. |
+| `jestrunner.useNearestConfig` | boolean | `false` | Use the config file nearest above the test file, for nested projects; with `configPath` or `vitestConfigPath` set, the nearest file at that path. With `false` and no `configPath` the framework finds its config itself. |
 | `jestrunner.configPath` | string or object | `""` | Jest config, relative to `projectPath` or the workspace folder. As an object it maps globs to configs, first match wins: `{"**/*.it.spec.ts": "jest.it.config.js", "**/*.spec.ts": "jest.config.js"}`. |
 | `jestrunner.vitestConfigPath` | string or object | `""` | The same for Vitest. |
 | `jestrunner.playwrightConfigPath` | string | `""` | Playwright config, absolute or relative to the workspace folder. |

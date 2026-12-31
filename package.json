@@ -81,7 +81,7 @@
           "jestrunner.useNearestConfig": {
             "type": "boolean",
             "default": false,
-            "description": "If jestrunner.configPath is set and this is true, the nearest matching jest config in the path hierarchy will be used instead of the root path.",
+            "description": "Use the Jest or Vitest config file nearest above the test file. If jestrunner.configPath or jestrunner.vitestConfigPath is set, the nearest file at that path is used.",
             "scope": "resource"
           },
           "jestrunner.playwrightConfigPath": {

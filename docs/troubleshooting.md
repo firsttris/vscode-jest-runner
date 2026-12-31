@@ -12,7 +12,7 @@ Start with the log; most answers are in it.
 1. Set `"jestrunner.enableDebugLogs": true`.
 2. Open **View → Output** and choose **Jest Runner**.
 
-The log shows which config and patterns were used for each file, and the command and folder of each run.
+The log shows which config and patterns were used for each file, and the command of each Test Explorer run.
 
 ## No CodeLens, no tests in the Test Explorer
 

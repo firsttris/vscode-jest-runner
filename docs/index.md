@@ -167,7 +167,7 @@ Config files are read to find the tests; most projects need no setting at all.
 <div markdown>
 **Runs when you click**
 
-No test process in the background and no run on save: a test runs when you ask for it.
+Tests re-run on save only after you turn on watch mode or a continuous run.
 </div>
 <div markdown>
 **Monorepos**
