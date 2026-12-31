@@ -13,7 +13,7 @@
 [![Rating](https://vsmarketplacebadges.dev/rating-short/firsttris.vscode-jest-runner.svg)](https://marketplace.visualstudio.com/items?itemName=firsttris.vscode-jest-runner&ssr=false#review-details)
 [![Open VSX](https://img.shields.io/open-vsx/v/firsttris/vscode-jest-runner?label=Open%20VSX)](https://open-vsx.org/extension/firsttris/vscode-jest-runner)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/firsttris/vscode-jest-runner/blob/master/LICENSE)
-[![Docs](https://img.shields.io/badge/docs-firsttris.github.io%2Fvscode--jest--runner-99425b?logo=zensical&logoColor=white)](https://firsttris.github.io/vscode-jest-runner/)
+[![Docs](https://img.shields.io/badge/docs-firsttris.github.io%2Fvscode--jest--runner-99425b?logo=astro&logoColor=white)](https://firsttris.github.io/vscode-jest-runner/)
 
 [Why?](#why-jest-runner) •
 [Features](#features) •
@@ -352,7 +352,8 @@ besides. Debugging the extension, CI and the release are under
 | `src/reporters`, `src/reporting` | Reporters injected into Jest, Vitest and Node.js runs and the framing of their results |
 | `src/debug` | The debug configuration for each framework |
 | `src/test`, `src/e2e` | Unit tests with a VS Code mock, end-to-end runs of real Jest and Vitest processes |
-| `docs` | The documentation, built with Zensical |
+| `docs` | The documentation |
+| `website` | Builds `docs/` into the documentation website (Astro Starlight) |
 
 ## Contributing
 

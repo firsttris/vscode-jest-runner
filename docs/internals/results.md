@@ -1,13 +1,17 @@
+---
+description: >-
+  How test results get from the runner into the Test Explorer: injected reporters, JSON, JUnit and TAP.
+---
+
 # Reporters & Result Matching
 
-A Test Explorer run has to end with a state for every test item: passed, failed (with a message and a
-location), skipped or errored. This page explains how the runner's output becomes those states: the
-reporters Jest Runner injects, the framing protocol they use, the fallback parsers, the common result shape
-and the matching of results to items.
+How the output of a Test Explorer run becomes passed, failed (with message and location), skipped or errored test
+items: injected reporters, a framing protocol, fallback parsers and matching.
 
 ## The common shape: `JestResults`
 
-Every path ends in the same structure (`src/testResultTypes.ts`), modelled on Jest's `--json` output:
+Every path ends in one structure (`src/testResultTypes.ts`), modelled on Jest's `--json` output, so
+`testResultProcessor` and `TestMatcher` know no framework.
 
 ```typescript
 interface JestResults {
@@ -32,40 +36,32 @@ interface JestResults {
 }
 ```
 
-Because all parsers produce it, `testResultProcessor` and `TestMatcher` are framework-agnostic.
-
 ## Injected reporters
 
-`src/reporters/` holds four reporter templates as plain JavaScript. They are bundled into the extension as
-strings (Vite `?raw` import) and written to `<tmp>/vscode-jest-runner-reporters/`, unless they are up to date, by
-`getReporterPaths()` (`reporterPaths.ts`):
+The four templates in `src/reporters/` are bundled as strings (Vite `?raw` import) and written to
+`<tmp>/vscode-jest-runner-reporters/` by `getReporterPaths()` (`reporterPaths.ts`) unless up to date:
 
 | File | Framework API | Passed as |
 |---|---|---|
 | `jest-reporter.cjs` | Jest reporter class, `onRunComplete(contexts, results)` | `--reporters default --reporters <path>` |
 | `vitest-reporter.cjs` | Vitest reporter object, `onTestRunEnd(testModules)` (Vitest 4+) or `onFinished(files)` (older) | `--reporter=default --reporter=<path>` |
-| `node-reporter.mjs` | `node:test` async generator reporter over `test:pass` / `test:fail` / `test:skip` / `test:todo` events | `--test-reporter <path> --test-reporter-destination stdout` |
-| `playwright-reporter.cjs` | Playwright reporter class, `onBegin(config, suite)`, `onError`, `onEnd` | environment variable `PW_TEST_REPORTER`, which adds it to the reporters of the config |
+| `node-reporter.mjs` | `node:test` async generator reporter over `test:pass` / `test:fail` / `test:skip` / `test:todo` | `--test-reporter <path> --test-reporter-destination stdout` |
+| `playwright-reporter.cjs` | Playwright reporter class, `onBegin(config, suite)`, `onError`, `onEnd` | environment variable `PW_TEST_REPORTER`, which adds it to the config's reporters |
 
-Each maps the framework's own result objects to `JestResults` (the Jest reporter uses `testFilePath`, marks a
-suite with a `testExecError` as failed; the Vitest reporter walks the task tree and collects file-level
-`errors`; the Node reporter extracts `Expected` / `Received` from assertion errors) and then **emits one
-framed message** to stdout.
+Each maps the framework's results to `JestResults` and writes **one framed message** to stdout.
 
-The Playwright reporter combines the runs of a test in several projects (`failed` before `passed` before
-`skipped`) and prefixes messages with the project. Errors outside of tests (a file that does not load, a failed
-global setup) become a result without a file name; it is the message of every test that did not run.
+- **Jest**: a suite with a `testExecError` counts as failed.
+- **Vitest**: collects file-level `errors`.
+- **Node.js**: takes `Expected` / `Received` from assertion errors. In Test Explorer runs (`JSTR_SESSION_ID` set) it
+  also prints a line per finished test and the tests' logs, which Node hands to reporters. On Windows its path is
+  passed as a `file://` URL, because `--test-reporter` takes a module specifier.
+- **Playwright**: combines a test's runs in several projects (`failed` before `passed` before `skipped`) and prefixes
+  messages with the project. Errors outside tests (unloadable file, failed global setup) become a result without a
+  file name, the message of every test that did not run.
 
-When a test failed in exactly one comparison, the reporters add the two values as `diff`: Jest from the
-matcher's `expected` / `actual`, Vitest from the texts it prepared, Node.js from the `AssertionError` of an
-equality assertion. There is none for `.not`, for Jest's asymmetric matchers (`expect.any()`), for values that
-look the same as text or are longer than 100,000 characters.
-
-The Node reporter also prints a line per finished test and what the tests log, because Node hands both to the
-reporters instead of printing them. It does so only in Test Explorer runs (`JSTR_SESSION_ID` is set).
-
-On Windows the Node reporter path is passed as a `file://` URL, because `--test-reporter` takes a module
-specifier.
+A test that failed in exactly one comparison gets a `diff`: Jest from the matcher's `expected` / `actual`, Vitest
+from its prepared texts, Node.js from an equality `AssertionError`. None for `.not`, Jest's asymmetric matchers
+(`expect.any()`), values that look the same as text or are longer than 100,000 characters.
 
 ## The framing protocol (`reporting/structuredOutput.ts`)
 
@@ -73,73 +69,63 @@ specifier.
 @@JTR_START::<sessionId>::<type>::<length>::<json>@@JTR_END::<sessionId>::<type>
 ```
 
-- `sessionId` is the `JSTR_SESSION_ID` environment variable the executor sets per run (a UUID), so output of
-  another run, a stale reporter or a nested runner is ignored.
-- `type` is `results`.
-- `length` is the JSON's length in UTF-16 code units, so the parser can slice the payload without scanning
-  for the end marker through arbitrary JSON content.
+- `sessionId`: the `JSTR_SESSION_ID` UUID of the run, so output of other runs or nested runners is ignored.
+- `type`: `results`.
+- `length`: the JSON's length in UTF-16 code units, so the payload is sliced without scanning it for the end marker.
 
-`extractStructuredMessages(buffer, sessionId)` is the incremental parser used on every stdout chunk. It
-finds `@@JTR_START::`, validates the header with a sticky regex, checks the length and the matching end
-marker, parses the JSON and returns the messages plus the **unconsumed tail**: the start of an incomplete
-message, or just enough characters to complete a start marker that was split across chunks. Anything that
-looks like a marker but does not validate is skipped as noise. `parseStructuredResults(output, sessionId)` is
-the one-shot variant for a complete output.
+`extractStructuredMessages(buffer, sessionId)` runs on every stdout chunk and returns the messages plus the
+**unconsumed tail** (an incomplete message or a split start marker). Markers that do not validate are skipped.
+`parseStructuredResults(output, sessionId)` is the one-shot variant.
 
 ## Fallback parsers (`src/parsers/`)
 
-When no structured block arrived (framework without reporter API, reporter failed to load, output
-suppressed), `processTestResults(output, tests, run, framework, sessionId)` chooses by framework:
+Without a structured block (reporter failed to load, output suppressed, no reporter API),
+`processTestResults(output, tests, run, framework, sessionId)` chooses:
 
 | Framework | Parser | Source |
 |---|---|---|
-| node-test | `tapParser.parseTapOutput` | TAP output: `# Subtest:` nesting, `ok`/`not ok` lines, `# SKIP`/`# TODO` directives, YAML diagnostics with `error`, `expected`, `actual`, `location` |
-| vitest | `OutputParser.parseVitestOutput` | JSON output in the Jest shape, if the user's run options add `--reporter=json` |
-| bun, deno, rstest | `junitParser.parseJUnitXML` | JUnit XML (Bun and Deno write a file that the executor appended to the output): `<testcase name file/classname>`, `<failure>`, `<skipped>`; names containing `>` are split into ancestors and title |
-| jest and anything else | `OutputParser.parseJestOutput` | the `--json` output, found by brace matching from `{"numFailedTestSuites"`, `{"testResults"` or `{"numTotalTestSuites"` even when logs surround it |
+| node-test | `tapParser.parseTapOutput` | TAP: `# Subtest:` nesting, `ok`/`not ok`, `# SKIP`/`# TODO`, YAML diagnostics with `error`, `expected`, `actual`, `location` |
+| vitest | `OutputParser.parseVitestOutput` | JSON in the Jest shape, if run options add `--reporter=json` |
+| bun, deno, rstest | `junitParser.parseJUnitXML` | JUnit XML: `<testcase name file/classname>`, `<failure>`, `<skipped>`; names containing `>` are split into ancestors and title |
+| jest and anything else, also bun, deno, rstest without XML | `OutputParser.parseJestOutput` | the `--json` output, found by brace matching from `{"numFailedTestSuites"`, `{"testResults"` or `{"numTotalTestSuites"` even between logs |
 
-If none yields a result, `processTestResultsFallback` scans the text for pass and fail indicators (`PASS`,
-`✓`, `FAIL`, `●`, `AssertionError`, ...) and marks tests accordingly, or errors them with a hint to run from
-the terminal.
+If none yields a result, `processTestResultsFallback` searches the text for pass and fail indicators (`PASS`, `✓`,
+`FAIL`, `●`, `AssertionError`, ...) and marks the tests accordingly, or errors them with a hint to run from the
+terminal.
 
 ## Applying results to test items (`testResultProcessor.ts`)
 
 `processTestResultsFromParsed(results, tests, run)`:
 
-1. All assertion results are flattened and indexed, each with its file name.
-2. **File scoping**: candidates for a test are the results of the test's own file. Paths are compared
-   normalized, case-insensitively on Windows and, when they still differ, with symlinks resolved
-   (`realpathSync.native`), so `/var/...` and `/private/var/...` on macOS are the same file. Relative result
-   paths (some JUnit reports) match by suffix. A file with no results of its own may use **unattributed**
-   results (no or unknown file name, as with TAP), but never another requested file's results.
-3. For every test item, `findPotentialMatchesIn(candidates, test)` from `matchers/TestMatcher.ts` returns the
-   results that may belong to it (see below).
-4. No match: if the file as a whole failed without running tests (import error), the test is marked failed with
-   that message; otherwise skipped.
-5. Several matches for a template label (`%s`, `$name`): all are aggregated with `reportTemplateTestResult`:
-   failed if any failed, the durations summed, the failure messages concatenated with their titles.
-6. Otherwise `findBestMatch` prefers an unused result on the same line, then any unused result, and marks the
-   index used so two tests with the same name consume different results.
-7. `reportTestResult` calls `run.passed(test, duration)`, `run.failed(test, message, duration)` with the
-   message located at the reported line, or `run.skipped(test)`. With a `diff` the message is a
-   `TestMessage.diff`, which VS Code shows as expected and actual side by side.
+1. Flatten all assertion results, each with its file name.
+2. **File scoping**: a test only considers results of its own file.
+   - Paths are compared normalized, without case on Windows, and with symlinks resolved (`realpathSync.native`), so
+     `/var/...` and `/private/var/...` on macOS match. Relative paths (some JUnit reports) match by suffix.
+   - A file without results of its own may use **unattributed** ones (no or unknown file name, as with TAP), never
+     another requested file's.
+3. `findPotentialMatchesIn(candidates, test)` (`matchers/TestMatcher.ts`) returns the possible results.
+4. No match: failed with the file's message if the file failed as a whole (import error), else skipped.
+5. Several matches for a template label (`%s`, `$name`) are combined (`reportTemplateTestResult`): failed if any
+   failed, durations summed, messages joined with their titles.
+6. Otherwise `findBestMatch` prefers an unused result on the same line, then any unused one, so two tests with the
+   same name take different results.
+7. `reportTestResult` calls `run.passed`, `run.failed` (message located at the reported line; `TestMessage.diff`
+   when there is a `diff`) or `run.skipped`.
 
 ## Matching rules (`matchers/TestMatcher.ts`)
 
 A result `r` matches a test item `t` (`matchesTest`) when any of these holds:
 
 - `r.title === t.label`, or `t.label` with template variables (`%s`, `$x`, `${x}`) turned into `(.*?)` matches
-  `r.title`,
-- `r.title` or the full path `ancestors + title` equals `t.label` plus a ` (n)` retry suffix,
-- `r.fullName === t.label`,
+  `r.title`;
+- `r.title` or the full path `ancestors + title` equals `t.label` plus a ` (n)` retry suffix;
+- `r.fullName === t.label`;
 - the full path matches the templated label.
 
-Then `preferSameAncestors` keeps the matches whose `ancestorTitles` equal the item's ancestor labels (the
-parent items up to the file), or at least end with them, so a test named `works` in `describe('a')` does not
-take the result of `works` in `describe('b')`.
+Then:
 
-When nothing matches exactly, `matchesShortName` tries the last word of the label against the title, a loose
-fallback for labels that were cleaned (`Foo.prototype.bar.name` → `bar`), never for labels that are only a
-template variable.
-
-A label that is only a template variable (`it('%s', ...)`) matches by ancestors alone.
+- `preferSameAncestors` keeps results whose `ancestorTitles` equal the item's parent labels, or at least end with
+  them, so `works` in `describe('a')` does not take the result of `works` in `describe('b')`.
+- Without a match, `matchesShortName` compares the last word of the label with the title, for cleaned labels
+  (`Foo.prototype.bar.name` → `bar`), never for labels that are only a template variable.
+- A label that is only a template variable (`it('%s', ...)`) matches by ancestors alone.

@@ -1,12 +1,16 @@
+---
+description: >-
+  Ready-made Jest Runner settings for Create React App, monorepos, several configs, nvm, ESM, TypeScript and Playwright.
+---
+
 # Recipes
 
-Ready-made settings for common setups. All go into `.vscode/settings.json` of the project unless stated
-otherwise.
+Settings to copy for common setups. Unless a recipe says otherwise, they go into `.vscode/settings.json` of your
+project.
 
 ## Create React App and other wrappers
 
-`react-scripts test` wraps Jest, so Jest Runner has to call the wrapper for runs and tell the debugger where the
-real Jest lives:
+`react-scripts test` wraps Jest, so run the wrapper and point the debugger at its binary:
 
 ```json
 "jestrunner.jestCommand": "npm run test --",
@@ -16,24 +20,21 @@ real Jest lives:
 }
 ```
 
-The same pattern works for any script that ends up running Jest: `jestCommand` is the script, `debugOptions`
-points to its binary.
+This works for any script that ends up running Jest.
 
 ## Nx, Next.js, NestJS, Vite, TanStack Start
 
-These need no settings: the Jest or Vitest config of the package is found by walking up from the test file, and
-the working directory is the package directory. For Nx workspaces with one `jest.config.ts` per project,
-`jestrunner.useNearestConfig` is not needed either; set it only when you also use `jestrunner.configPath`.
+No settings needed: the nearest Jest or Vitest config above the test file is used, and tests run from the
+package folder. In Nx you only need `jestrunner.useNearestConfig` if you also set `jestrunner.configPath`.
 
 ## Monorepo with Jest and Vitest packages
 
-Nothing to configure. Each test file is classified by the nearest config above it, so `packages/api` on Jest
-and `packages/web` on Vitest work side by side, in the terminal and in the Test Explorer. A Test Explorer run
-that spans both packages starts one process per package.
+Nothing to configure. `packages/api` on Jest and `packages/web` on Vitest work side by side; a Test Explorer
+run across both starts one process per package.
 
 ## Several Jest configs in one package
 
-Map globs to config files. The first matching glob wins, so put the specific ones first:
+Map globs to configs. The first match wins, so put specific globs first:
 
 ```json
 "jestrunner.configPath": {
@@ -43,13 +44,12 @@ Map globs to config files. The first matching glob wins, so put the specific one
 }
 ```
 
-Paths are relative to `jestrunner.projectPath` or the workspace folder. `jestrunner.vitestConfigPath` accepts
-the same mapping.
+Paths are relative to `jestrunner.projectPath` or the workspace folder. `jestrunner.vitestConfigPath` takes the
+same mapping.
 
 ## Nested projects with their own config
 
-With `jestrunner.configPath` set and `useNearestConfig` on, the config closest to the test file is used, and the
-root config is the fallback:
+Use the config closest to the test file, with the root config as fallback:
 
 ```json
 "jestrunner.configPath": "jest.config.js",
@@ -64,22 +64,22 @@ When the tests live in a sub project of the workspace:
 "jestrunner.projectPath": "./backend"
 ```
 
-Tests then run from `backend/`, configs are resolved relative to it, and the Test Explorer only scans below it.
+Tests run from `backend/`, configs are resolved relative to it, and the Test Explorer only searches below it.
 
 ## Node version managers (nvm, fnm, volta)
 
-The integrated terminal already runs your shell, so for terminal runs it is enough to prefix the command:
+`nvm use && npx jest` only works for runs in the terminal: the Test Explorer and the debugger use no shell. Name
+the Node binary in the command instead, which works for all three:
 
 ```json
-"jestrunner.jestCommand": "nvm use && npx jest"
+"jestrunner.jestCommand": "${userHome}/.nvm/versions/node/v22.11.0/bin/node \"${workspaceFolder}/node_modules/jest/bin/jest.js\""
 ```
 
-The debugger does not go through the shell. Point it at the Node binary you want:
+`jestrunner.vitestCommand` works the same with the quoted path to `node_modules/vitest/vitest.mjs`; `jestrunner.nodeTestCommand` is
+just the path to `node`. With Jest, keep the debugger in one process:
 
 ```json
-"jestrunner.debugOptions": {
-  "runtimeExecutable": "${userHome}/.nvm/versions/node/v22.11.0/bin/node"
-}
+"jestrunner.debugOptions": { "args": ["--runInBand"] }
 ```
 
 ## ESM projects on Jest
@@ -88,16 +88,12 @@ The debugger does not go through the shell. Point it at the Node binary you want
 "jestrunner.enableESM": true
 ```
 
-adds `--experimental-vm-modules` to the `NODE_OPTIONS` of Jest runs and debug sessions, keeping what is already set
-there. Alternatively make it part of the
-command:
+This adds `--experimental-vm-modules` to `NODE_OPTIONS` for runs and debugging and keeps what is there. Or put
+the flag into the command, which the debugger understands too:
 
 ```json
-"jestrunner.jestCommand": "node --experimental-vm-modules ${workspaceFolder}/node_modules/jest/bin/jest.js"
+"jestrunner.jestCommand": "node --experimental-vm-modules \"${workspaceFolder}/node_modules/jest/bin/jest.js\""
 ```
-
-The debugger understands this form: `jest.js` becomes the program and `--experimental-vm-modules` a runtime
-argument.
 
 ## TypeScript on the Node.js test runner
 
@@ -105,7 +101,7 @@ argument.
 "jestrunner.nodeTestCommand": "node --import tsx"
 ```
 
-Runs become `node --import tsx --test <file>`; the debugger uses the same runtime arguments.
+Runs become `node --import tsx --test <file>`; debugging uses the same arguments.
 
 ## Environment variables for a run
 
@@ -115,20 +111,18 @@ Prefix the command:
 "jestrunner.vitestCommand": "TZ=UTC DEBUG=app:* npx vitest"
 ```
 
-The variables are parsed and passed to the process (and to the debug session) rather than relying on the
-shell. For the debugger alone use the `env` key of the `*DebugOptions`.
+The Test Explorer and the debugger set the variables themselves. A terminal run hands the line to your shell, so
+there this form needs bash, zsh or Git Bash. For the debugger alone, use `env` in the `*DebugOptions`.
 
 ## Coverage of the file under test only
-
-Add the `current-test-coverage` CodeLens action:
 
 ```json
 "jestrunner.codeLens": ["run", "debug", "current-test-coverage"]
 ```
 
-For `src/user.test.ts` it runs with `--collectCoverageFrom '**/user.ts'`; if no such file exists, with the
-folder of the test file. Vitest and Rstest get `--coverage.include`, Node.js `--test-coverage-include`; Bun, Deno
-and Playwright have no such option, so the action is left out there.
+For `src/user.test.ts` Jest runs with `--collectCoverageFrom '**/user.ts'`, or with the test file's folder if
+there is no such file. Vitest and Rstest get `--coverage.include`, Node.js `--test-coverage-include`. Bun, Deno
+and Playwright have no such option, so they show no action.
 
 ## Playwright: headed runs and a custom config
 
@@ -137,8 +131,7 @@ and Playwright have no such option, so the action is left out there.
 "jestrunner.playwrightConfigPath": "e2e/playwright.config.ts"
 ```
 
-To keep Playwright specs out of the trees entirely (for example when the official Playwright extension handles
-them):
+To hide Playwright specs, for example when the official Playwright extension runs them:
 
 ```json
 "jestrunner.disablePlaywright": true
@@ -146,26 +139,21 @@ them):
 
 ## A config the parser cannot read
 
-If your config is assembled at runtime (imports from packages, function calls, conditions), tell Jest Runner
-which files are tests yourself:
+If your config is built at runtime (package imports, function calls, conditions), say which files are tests:
 
 ```json
 "jestrunner.disableFrameworkConfig": true,
 "jestrunner.defaultTestPatterns": ["src/**/*.spec.ts", "tests/**/*.ts"]
 ```
 
-Framework detection (by dependency and binary) and the commands still work; only the discovery patterns are
-replaced.
+Frameworks and commands are still detected; only the file patterns are replaced.
 
 ## Windows: PowerShell, cmd.exe and Git Bash
 
-Nothing to configure. Test names are quoted for the shell of your integrated terminal: single quotes for
-PowerShell and Git Bash (so `$`, backticks and `%` stay literal), doubled quotes and `^%` for cmd.exe. For Test
-Explorer runs, `.cmd` shims such as `npx.cmd`, `yarn.cmd` or `pnpm.cmd` are started through `cmd.exe`; very long
-command lines are shortened or split; on cancel the whole process tree is killed with `taskkill /T`.
+Nothing to configure. Test names are quoted for your terminal's shell: single quotes for PowerShell and Git Bash
+(`$`, backticks and `%` stay literal), doubled quotes and `^%` for cmd.exe.
 
-If a test name is still mangled, check which shell `terminal.integrated.defaultProfile.windows` selects: the
-quoting follows that setting.
+If a name still arrives mangled, check which shell `terminal.integrated.defaultProfile.windows` selects.
 
 ## Keyboard-only workflow
 
@@ -176,4 +164,4 @@ quoting follows that setting.
 { "key": "alt+4", "command": "extension.runPrevJest" }
 ```
 
-With `"jestrunner.preserveEditorFocus": true` the cursor stays in the editor after each run.
+With `"jestrunner.preserveEditorFocus": true` the cursor stays in the editor.

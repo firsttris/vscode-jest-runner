@@ -1,7 +1,7 @@
-# Builds docs/ with Zensical and publishes it to GitHub Pages:
+# Builds docs/ with Astro Starlight (website/) and publishes it to GitHub Pages:
 # https://firsttris.github.io/vscode-jest-runner/
-# In pull requests it only builds, so a broken link or a page missing from the navigation shows
-# before the merge.
+# In pull requests it only builds and checks the website (website/scripts/check-dist.ts), so a broken
+# link or anchor shows before the merge.
 name: Docs
 
 on:
@@ -9,17 +9,13 @@ on:
     branches: [master]
     paths:
       - 'docs/**'
-      - 'overrides/**'
-      - 'mkdocs.yml'
-      - 'requirements-docs.txt'
+      - 'website/**'
       - '.github/workflows/docs.yml'
   pull_request:
     branches: [master]
     paths:
       - 'docs/**'
-      - 'overrides/**'
-      - 'mkdocs.yml'
-      - 'requirements-docs.txt'
+      - 'website/**'
       - '.github/workflows/docs.yml'
   workflow_dispatch:
 
@@ -36,24 +32,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
         with:
-          python-version: '3.15'
-          cache: pip
-          cache-dependency-path: requirements-docs.txt
-      - run: pip install -r requirements-docs.txt
-      # --strict fails on broken links and missing nav pages, also on pull requests
-      - run: zensical build --strict
-      # The home page is the product page; the former overview stays in the navigation
-      - run: grep -q 'class="showcase-hero"' site/index.html
-      - run: test -f site/overview.html
-      # Preview when a link is shared, on every page (overrides/main.html)
-      - run: test -z "$(grep -L 'property="og:image"' site/*.html site/internals/*.html)"
-      - run: grep -q 'application/ld+json' site/index.html
+          fetch-depth: 0 # the date under every page comes from the last commit of its file
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: website/package.json
+      - run: bun install --frozen-lockfile
+        working-directory: website
+      - run: bun run build
+        working-directory: website
+      - run: bun run typecheck
+        working-directory: website
+      # Links and anchors, data for search engines, the start page as the product page
+      - run: bun run check:dist
+        working-directory: website
+      # The former overview stays
+      - run: test -f website/dist/overview.html
+      # Preview when a link is shared, on every page (website/astro.config.ts)
+      - run: test -z "$(grep -L 'property="og:image"' website/dist/*.html website/dist/internals/*.html)"
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request'
         with:
-          path: site
+          path: website/dist
 
   deploy:
     # Only master publishes; a pull request just has to build

@@ -1,9 +1,13 @@
+---
+description: >-
+  How Jest Runner reads Istanbul JSON and LCOV reports and shows them through the VS Code coverage view.
+---
+
 # Coverage
 
-The Test Explorer's **Coverage** profile shows statement, branch and function coverage in the editor gutter
-and the coverage view. Jest Runner does not instrument anything itself: it asks the framework for its usual
-report, reads the report file and converts it to the VS Code coverage API. The code is
-`src/coverageProvider.ts` with `src/parsers/lcov-parser.ts`.
+The Test Explorer's **Coverage** profile shows statement, branch and function coverage in the editor gutter and the
+coverage view. Jest Runner instruments nothing: it reads the framework's report and converts it to the VS Code
+coverage API. The code is `src/coverageProvider.ts` with `src/parsers/lcov-parser.ts`.
 
 ## Two report formats
 
@@ -12,56 +16,50 @@ report, reads the report file and converts it to the VS Code coverage API. The c
 | Istanbul JSON (`coverage-final.json`) | Jest, Vitest, Rstest | `<coverage dir>/coverage-final.json` | `--coverageReporters=json` (Jest), `--coverage.reporter json --coverage.reportOnFailure` (Vitest), `--coverage` (Rstest) |
 | LCOV (`lcov.info`) | Node.js, Bun, Deno | a temporary file (Node.js), `lcov.info` or `coverage/lcov.info` | the `lcov` test reporter (Node.js), `--coverage-reporter=lcov` (Bun), `deno coverage coverage --lcov > lcov.info` run by the executor (Deno) |
 
-Playwright has no coverage support here: the Coverage profile shows a message, marks its tests as skipped and
-runs those of the other frameworks.
+Playwright is not supported: the profile shows a message, marks its tests skipped and runs those of other frameworks.
 
 ## Finding the report
 
 `readCoverageFromFile(workspaceFolder, framework, configPath?, testFilePath?)`:
 
-- **JSON frameworks**: the coverage directory is, in order, `coverageDirectory` / `coverage.reportsDirectory`
-  parsed from the config passed to the run (`parseCoverageDirectory`, relative to `rootDir` / `root` and the
-  config's directory), the same from any config file of the framework in the workspace folder, else
-  `coverage/` next to the config or in the workspace folder. The file must exist and not be empty (`{}`), or a
-  hint is logged (`Make sure you have ... configured with JSON reporter`).
-- **LCOV frameworks**: `findLcovRecursively` starts at the test file's directory (else the config's, else the
-  workspace folder) and walks up to the workspace folder, checking `lcov.info` and `coverage/lcov.info` in
-  each directory. Relative file names in the report are resolved against the report's directory.
+- **JSON frameworks**: the coverage directory is, in this order,
+  1. `coverageDirectory` / `coverage.reportsDirectory` of the config passed to the run (`parseCoverageDirectory`,
+     relative to `rootDir` / `root` and the config's directory),
+  2. the same from any config file of the framework in the workspace folder,
+  3. `coverage/` next to the config or in the workspace folder.
 
-For Node.js the executor knows the file, reads it with `readLcovCoverage` relative to the working directory of the
-run and deletes it. For Bun, the executor deletes a stale `coverage/lcov.info` before the run, so an old report is never shown
-when the new run fails to write one.
+  A missing or empty (`{}`) file is logged with a hint (`Make sure you have ... configured with JSON reporter`).
+- **Bun and Deno**: `findLcovRecursively` walks from the test file's directory (else the config's, else the
+  workspace folder) up to the workspace folder, checking `lcov.info` and `coverage/lcov.info`. Relative names in the
+  report are resolved against its directory. A stale Bun `coverage/lcov.info` is deleted before the run.
+- **Node.js**: the executor reads its temporary file (`readLcovCoverage`, relative to the run's working directory)
+  and deletes it.
 
 ## Converting
 
-Istanbul JSON is already the internal `CoverageMap` shape (`statementMap`, `fnMap`, `branchMap` with their
-hit counts `s`, `f`, `b`). LCOV is converted by `processLcovRecord` into the same shape: each `DA` line becomes
-a statement spanning that line, each `FN`/`FNDA` a function, and the `BRDA` entries of one line one branch
-group with one location per branch.
+Istanbul JSON is already the internal `CoverageMap` (`statementMap`, `fnMap`, `branchMap` with hit counts `s`, `f`,
+`b`). `processLcovRecord` converts LCOV: each `DA` line is a statement, each `FN`/`FNDA` a function, the `BRDA`
+entries of a line one branch group.
 
-`convertToVSCodeCoverage(map)` then creates a `DetailedFileCoverage` per file, a subclass of
-`vscode.FileCoverage` that carries the raw data, with summary counts: statements covered / total, branches
-(all branch hits flattened), declarations (functions). Files under `node_modules` and files that match the
-test patterns (`matchesTestFilePattern`) are left out, so the view shows the code under test only.
+`convertToVSCodeCoverage(map)` creates a `DetailedFileCoverage` (a `vscode.FileCoverage` with the raw data) per file,
+with statement, branch and declaration counts, for `run.addCoverage`. Files under `node_modules` and test files
+(`matchesTestFilePattern`) are left out.
 
-`run.addCoverage(fileCoverage)` hands the summaries to VS Code. When the user expands a file, the profile's
-`loadDetailedCoverage` callback (wired in `TestController`) calls `CoverageProvider.loadDetailedCoverage`,
-which builds the per-range details:
+When you expand a file, the profile's `loadDetailedCoverage` (wired in `TestController`) calls
+`CoverageProvider.loadDetailedCoverage`, converting 1-based Istanbul lines to 0-based positions:
 
-- `vscode.StatementCoverage(count, range)` for every statement,
-- `vscode.DeclarationCoverage(name, count, range)` for every function,
-- `vscode.StatementCoverage(max count, range, branches[])` with one `vscode.BranchCoverage` per branch
-  location for every branch group.
-
-Lines and columns are converted from Istanbul's 1-based lines to VS Code's 0-based positions.
+- `vscode.StatementCoverage(count, range)` per statement,
+- `vscode.DeclarationCoverage(name, count, range)` per function,
+- `vscode.StatementCoverage(max count, range, branches[])` per branch group, with a `vscode.BranchCoverage` per
+  location.
 
 ## Where the Test Explorer calls it
 
-`TestRunExecutor.runContextProcess` → `processCoverageData(run, workspaceFolder, framework, configPath,
-firstFile)` after the test results, in a `finally`, so a failed result parse does not lose the coverage.
+`TestRunExecutor.runContextProcess` → `processCoverageData(run, workspaceFolder, framework, configPath, firstFile)`
+after the results, in a `finally`, so a failed result parse keeps the coverage.
 
 ## Terminal coverage
 
-The `coverage` and `current-test-coverage` CodeLens actions and the two coverage commands only add
-`--coverage` (and `--collectCoverageFrom` or the framework's equivalent) to the terminal command. The framework prints its text summary and
-writes its configured reporters; nothing is read back.
+The `coverage` and `current-test-coverage` CodeLens actions and the two coverage commands only add `--coverage` (and
+`--collectCoverageFrom` or its equivalent). The framework prints its summary and writes its reports; nothing is read
+back.

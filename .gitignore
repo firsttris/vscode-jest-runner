@@ -6,7 +6,7 @@ coverage
 dist
 .eslintcache
 
-# Documentation build (zensical build)
-site/
-# Zensical build cache
-.cache/
+# Documentation website (website/)
+website/node_modules/
+website/dist/
+website/.astro/
