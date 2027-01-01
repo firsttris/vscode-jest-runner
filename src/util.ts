@@ -1,9 +1,5 @@
 export type CodeLensOption =
-	| 'run'
-	| 'debug'
-	| 'watch'
-	| 'coverage'
-	| 'current-test-coverage';
+	'run' | 'debug' | 'watch' | 'coverage' | 'current-test-coverage';
 
 function isCodeLensOption(option: string): option is CodeLensOption {
 	return [
