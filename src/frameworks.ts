@@ -14,10 +14,7 @@ import type { TestFrameworkName } from './testDetection/frameworkDefinitions';
 import type { TestRunnerConfig } from './testRunnerConfig';
 
 export type FrameworkAction =
-	| 'watch'
-	| 'updateSnapshots'
-	| 'coverage'
-	| 'currentFileCoverage';
+	'watch' | 'updateSnapshots' | 'coverage' | 'currentFileCoverage';
 
 /**
  * Everything that differs between the frameworks when running them. How they
