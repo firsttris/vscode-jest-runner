@@ -1,11 +1,5 @@
 export type TestFrameworkName =
-	| 'jest'
-	| 'vitest'
-	| 'node-test'
-	| 'bun'
-	| 'deno'
-	| 'playwright'
-	| 'rstest';
+	'jest' | 'vitest' | 'node-test' | 'bun' | 'deno' | 'playwright' | 'rstest';
 
 export interface TestFramework {
 	name: string;
